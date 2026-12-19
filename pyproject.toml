@@ -2,6 +2,7 @@
 name = "menhir"
 version = "0.1.0"
 description = "Personal offline city maps, on screen and on paper"
+readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
 dependencies = []
