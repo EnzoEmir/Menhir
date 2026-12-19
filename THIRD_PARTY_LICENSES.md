@@ -14,6 +14,8 @@ Components used by Menhir and their licenses. None of them are included in this 
 | [packaging](https://github.com/pypa/packaging) | Apache-2.0 OR BSD-2-Clause | pytest dependency |
 | [pluggy](https://github.com/pytest-dev/pluggy) | MIT | pytest dependency |
 | [Pygments](https://github.com/pygments/pygments) | BSD-2-Clause | pytest dependency |
+| [actions/checkout](https://github.com/actions/checkout) | MIT | Continuous integration |
+| [setup-uv](https://github.com/astral-sh/setup-uv) | MIT | Continuous integration |
 
 ## Runtime
 
