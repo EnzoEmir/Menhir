@@ -6,7 +6,14 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from menhir.core.models import BoundingBox, MapProject, MapStatus
+from menhir.core.models import (
+    BoundingBox,
+    MapProject,
+    MapStatus,
+    Point,
+    PointDetails,
+    PointSource,
+)
 
 # Each entry upgrades the schema by one version. Never edit a released entry: append a new one.
 MIGRATIONS = (
@@ -79,7 +86,7 @@ def create_map_project(
                 bounding_box.north,
                 bounding_box.east,
                 MapStatus.PENDING,
-                datetime.now(UTC).isoformat(),
+                _current_timestamp(),
             ),
         ).fetchall()
     return _map_project_from_row(created_row)
@@ -103,6 +110,97 @@ def delete_map_project(connection: sqlite3.Connection, map_project_id: int) -> N
         connection.execute("DELETE FROM map_projects WHERE id = ?", (map_project_id,))
 
 
+def create_manual_point(
+    connection: sqlite3.Connection,
+    map_project_id: int,
+    details: PointDetails,
+    latitude: float,
+    longitude: float,
+) -> Point:
+    created_at = _current_timestamp()
+    with connection:
+        [created_row] = connection.execute(
+            """
+            INSERT INTO points (
+                map_project_id, name, icon, color, notes,
+                latitude, longitude, source, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            RETURNING *
+            """,
+            (
+                map_project_id,
+                details.name,
+                details.icon,
+                details.color,
+                details.notes,
+                latitude,
+                longitude,
+                PointSource.MANUAL,
+                created_at,
+                created_at,
+            ),
+        ).fetchall()
+    return _point_from_row(created_row)
+
+
+def get_point(connection: sqlite3.Connection, point_id: int) -> Point | None:
+    row = connection.execute("SELECT * FROM points WHERE id = ?", (point_id,)).fetchone()
+    return _point_from_row(row) if row else None
+
+
+def list_points(connection: sqlite3.Connection, map_project_id: int) -> list[Point]:
+    rows = connection.execute(
+        "SELECT * FROM points WHERE map_project_id = ? ORDER BY name COLLATE NOCASE, id",
+        (map_project_id,),
+    )
+    return [_point_from_row(row) for row in rows]
+
+
+def update_point_details(
+    connection: sqlite3.Connection, point_id: int, details: PointDetails
+) -> Point | None:
+    """Return the updated point, or None when it does not exist."""
+    with connection:
+        updated_rows = connection.execute(
+            """
+            UPDATE points SET name = ?, icon = ?, color = ?, notes = ?, updated_at = ?
+            WHERE id = ?
+            RETURNING *
+            """,
+            (
+                details.name,
+                details.icon,
+                details.color,
+                details.notes,
+                _current_timestamp(),
+                point_id,
+            ),
+        ).fetchall()
+    return _point_from_row(updated_rows[0]) if updated_rows else None
+
+
+def move_point(
+    connection: sqlite3.Connection, point_id: int, latitude: float, longitude: float
+) -> Point | None:
+    """Return the moved point, or None when it does not exist."""
+    with connection:
+        moved_rows = connection.execute(
+            """
+            UPDATE points SET latitude = ?, longitude = ?, updated_at = ?
+            WHERE id = ?
+            RETURNING *
+            """,
+            (latitude, longitude, _current_timestamp(), point_id),
+        ).fetchall()
+    return _point_from_row(moved_rows[0]) if moved_rows else None
+
+
+def delete_point(connection: sqlite3.Connection, point_id: int) -> None:
+    with connection:
+        connection.execute("DELETE FROM points WHERE id = ?", (point_id,))
+
+
 def _upgrade_schema(connection: sqlite3.Connection) -> None:
     [current_version] = connection.execute("PRAGMA user_version").fetchone()
     if current_version > len(MIGRATIONS):
@@ -114,6 +212,10 @@ def _upgrade_schema(connection: sqlite3.Connection) -> None:
         connection.executescript(f"BEGIN; {migration} PRAGMA user_version = {version}; COMMIT;")
 
 
+def _current_timestamp() -> str:
+    return datetime.now(UTC).isoformat()
+
+
 def _map_project_from_row(row: sqlite3.Row) -> MapProject:
     return MapProject(
         id=row["id"],
@@ -123,4 +225,21 @@ def _map_project_from_row(row: sqlite3.Row) -> MapProject:
         ),
         status=MapStatus(row["status"]),
         created_at=datetime.fromisoformat(row["created_at"]),
+    )
+
+
+def _point_from_row(row: sqlite3.Row) -> Point:
+    return Point(
+        id=row["id"],
+        map_project_id=row["map_project_id"],
+        details=PointDetails(
+            name=row["name"], icon=row["icon"], color=row["color"], notes=row["notes"]
+        ),
+        latitude=row["latitude"],
+        longitude=row["longitude"],
+        source=PointSource(row["source"]),
+        osm_id=row["osm_id"],
+        category=row["category"],
+        created_at=datetime.fromisoformat(row["created_at"]),
+        updated_at=datetime.fromisoformat(row["updated_at"]),
     )

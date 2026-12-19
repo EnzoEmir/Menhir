@@ -1,6 +1,6 @@
 import pytest
 
-from menhir.core.models import BoundingBox
+from menhir.core.models import BoundingBox, PointDetails
 
 
 @pytest.mark.parametrize(
@@ -18,3 +18,9 @@ def test_bounding_box_rejects_invalid_limits(
 ) -> None:
     with pytest.raises(ValueError):
         BoundingBox(south=south, west=west, north=north, east=east)
+
+
+@pytest.mark.parametrize("color", ["red", "#12345", "#1234567", "#12345g", "#123456\n"])
+def test_point_details_reject_invalid_color(color: str) -> None:
+    with pytest.raises(ValueError):
+        PointDetails(name="Lighthouse", icon="star", color=color)

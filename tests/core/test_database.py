@@ -1,5 +1,4 @@
 import sqlite3
-from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
 
@@ -9,17 +8,6 @@ from menhir.core import database
 from menhir.core.models import BoundingBox, MapStatus
 
 FICTIONAL_AREA = BoundingBox(south=1.0, west=10.0, north=1.5, east=10.5)
-
-
-@pytest.fixture
-def database_path(tmp_path: Path) -> Path:
-    return tmp_path / "data" / "menhir.db"
-
-
-@pytest.fixture
-def connection(database_path: Path) -> Iterator[sqlite3.Connection]:
-    with database.open_database(database_path) as open_connection:
-        yield open_connection
 
 
 def test_created_map_project_can_be_read_back(connection: sqlite3.Connection) -> None:

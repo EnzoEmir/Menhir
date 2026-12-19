@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -39,15 +40,26 @@ class MapProject:
 
 
 @dataclass(frozen=True)
+class PointDetails:
+    """The part of a point that the user can edit."""
+
+    name: str
+    icon: str
+    color: str
+    notes: str = ""
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", self.color):
+            raise ValueError("color must be in the #rrggbb format")
+
+
+@dataclass(frozen=True)
 class Point:
     id: int
     map_project_id: int
-    name: str
+    details: PointDetails
     latitude: float
     longitude: float
-    icon: str
-    color: str
-    notes: str
     source: PointSource
     osm_id: str | None
     category: str | None
