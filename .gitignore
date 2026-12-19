@@ -1,0 +1,35 @@
+# Generated map data: holds personal locations, never commit
+/data/
+
+# Portable tools downloaded at install time (java, planetiler, playwright browsers)
+/tools/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches and reports
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+test-results/
+
+# Local environment
+.env
+.env.*
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
