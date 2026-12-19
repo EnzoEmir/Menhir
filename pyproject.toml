@@ -5,7 +5,9 @@ description = "Personal offline city maps, on screen and on paper"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "httpx==0.29.0",
+]
 
 [dependency-groups]
 dev = [

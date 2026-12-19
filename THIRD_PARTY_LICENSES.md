@@ -22,3 +22,16 @@ Components used by Menhir and their licenses. None of them are included in this 
 | Component | License | Used for |
 | --- | --- | --- |
 | [Python](https://www.python.org/) | PSF-2.0 | Language runtime |
+| [httpx](https://github.com/encode/httpx) | BSD-3-Clause | City search and data downloads |
+| [httpcore](https://github.com/encode/httpcore) | BSD-3-Clause | httpx dependency |
+| [anyio](https://github.com/agronholm/anyio) | MIT | httpx dependency |
+| [certifi](https://github.com/certifi/python-certifi) | MPL-2.0 | httpx dependency |
+| [h11](https://github.com/python-hyper/h11) | MIT | httpx dependency |
+| [idna](https://github.com/kjd/idna) | BSD-3-Clause | httpx dependency |
+| [typing_extensions](https://github.com/python/typing_extensions) | PSF-2.0 | httpx dependency |
+
+## Online services
+
+| Service | Terms | Used for |
+| --- | --- | --- |
+| [Nominatim](https://nominatim.org/) | [Usage policy](https://operations.osmfoundation.org/policies/nominatim/), data under ODbL | City search |
