@@ -29,9 +29,12 @@ Components used by Menhir and their licenses. None of them are included in this 
 | [h11](https://github.com/python-hyper/h11) | MIT | httpx dependency |
 | [idna](https://github.com/kjd/idna) | BSD-3-Clause | httpx dependency |
 | [typing_extensions](https://github.com/python/typing_extensions) | PSF-2.0 | httpx dependency |
+| [Shapely](https://github.com/shapely/shapely) | BSD-3-Clause, bundles [GEOS](https://libgeos.org/) (LGPL-2.1) | Geometry |
+| [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Shapely dependency |
 
 ## Online services
 
 | Service | Terms | Used for |
 | --- | --- | --- |
 | [Nominatim](https://nominatim.org/) | [Usage policy](https://operations.osmfoundation.org/policies/nominatim/), data under ODbL | City search |
+| [Geofabrik](https://download.geofabrik.de/) | Data under ODbL | OpenStreetMap regional extracts |

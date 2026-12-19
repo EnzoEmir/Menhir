@@ -11,5 +11,6 @@ def create_http_client(transport: httpx.BaseTransport | None = None) -> httpx.Cl
     return httpx.Client(
         headers={"User-Agent": USER_AGENT},
         timeout=httpx.Timeout(30.0, connect=10.0),
+        follow_redirects=True,
         transport=transport,
     )
