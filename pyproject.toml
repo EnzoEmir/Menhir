@@ -1,0 +1,43 @@
+[project]
+name = "menhir"
+version = "0.1.0"
+description = "Personal offline city maps, on screen and on paper"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+cache-dir = "tools/uv-cache"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # import sorting
+    "N",   # naming conventions
+    "B",   # likely bugs
+    "UP",  # modern python syntax
+    "ANN", # required type hints
+    "PTH", # pathlib over os.path
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
