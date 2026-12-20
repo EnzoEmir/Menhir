@@ -15,6 +15,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "playwright==1.66.1",
     "pytest==9.2.0",
     "ruff==0.17.8",
 ]
@@ -47,6 +48,7 @@ select = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = ["--strict-markers", "--strict-config", "-m", "not online"]
 markers = [
     "online: needs internet and the real Java and Planetiler (run with: pytest -m online)",

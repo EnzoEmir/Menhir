@@ -27,13 +27,15 @@ You need [uv](https://docs.astral.sh/uv/). Run these commands in PowerShell, fro
 
 ```powershell
 $env:UV_PYTHON_INSTALL_DIR = "$PWD\tools\python"
+$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\tools\playwright"
 uv sync
+uv run playwright install --only-shell chromium
 uv run pytest
 uv run ruff check
 uv run ruff format --check
 ```
 
-The first line keeps the Python downloaded by uv inside the project folder.
+The first two lines keep the downloaded Python and test browser inside the project folder.
 
 ## License
 
