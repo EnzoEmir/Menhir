@@ -51,3 +51,11 @@ Downloaded from their official releases into `tools/` and run as separate progra
 | --- | --- | --- |
 | [Nominatim](https://nominatim.org/) | [Usage policy](https://operations.osmfoundation.org/policies/nominatim/), data under ODbL | City search |
 | [Geofabrik](https://download.geofabrik.de/) | Data under ODbL | OpenStreetMap regional extracts |
+
+## Map schema and shapes
+
+| Component | License | Used for |
+| --- | --- | --- |
+| [OpenMapTiles schema](https://openmaptiles.org/schema/) | CC-BY-4.0, requires the credit "© OpenMapTiles" on every map | Structure of the generated map |
+| [Natural Earth](https://www.naturalearthdata.com/) | Public domain | Low zoom shapes, downloaded by Planetiler |
+| OpenStreetMap water polygons and lake centerlines | ODbL | Sea and lake names, downloaded by Planetiler |

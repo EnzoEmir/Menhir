@@ -45,4 +45,7 @@ select = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config"]
+addopts = ["--strict-markers", "--strict-config", "-m", "not online"]
+markers = [
+    "online: needs internet and the real Java and Planetiler (run with: pytest -m online)",
+]
