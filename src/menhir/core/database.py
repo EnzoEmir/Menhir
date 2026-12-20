@@ -104,6 +104,15 @@ def list_map_projects(connection: sqlite3.Connection) -> list[MapProject]:
     return [_map_project_from_row(row) for row in rows]
 
 
+def update_map_project_status(
+    connection: sqlite3.Connection, map_project_id: int, status: MapStatus
+) -> None:
+    with connection:
+        connection.execute(
+            "UPDATE map_projects SET status = ? WHERE id = ?", (status, map_project_id)
+        )
+
+
 def delete_map_project(connection: sqlite3.Connection, map_project_id: int) -> None:
     """Delete the map project and all of its points."""
     with connection:

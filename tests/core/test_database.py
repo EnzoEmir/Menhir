@@ -32,6 +32,19 @@ def test_map_projects_are_listed_by_name(connection: sqlite3.Connection) -> None
     assert listed_names == ["Oakdale", "Riverton", "stonefield"]
 
 
+def test_status_changes_only_for_the_given_map(connection: sqlite3.Connection) -> None:
+    finished_project = database.create_map_project(connection, "Stonefield", FICTIONAL_AREA)
+    waiting_project = database.create_map_project(connection, "Riverton", FICTIONAL_AREA)
+
+    database.update_map_project_status(connection, finished_project.id, MapStatus.READY)
+
+    statuses = {project.id: project.status for project in database.list_map_projects(connection)}
+    assert statuses == {
+        finished_project.id: MapStatus.READY,
+        waiting_project.id: MapStatus.PENDING,
+    }
+
+
 def test_blank_map_project_name_is_rejected(connection: sqlite3.Connection) -> None:
     with pytest.raises(sqlite3.IntegrityError):
         database.create_map_project(connection, "  ", FICTIONAL_AREA)
