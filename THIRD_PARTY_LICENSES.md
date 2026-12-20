@@ -31,6 +31,10 @@ Components used by Menhir and their licenses. None of them are included in this 
 | [typing_extensions](https://github.com/python/typing_extensions) | PSF-2.0 | httpx dependency |
 | [Shapely](https://github.com/shapely/shapely) | BSD-3-Clause, bundles [GEOS](https://libgeos.org/) (LGPL-2.1) | Geometry |
 | [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Shapely dependency |
+| [pyosmium](https://github.com/osmcode/pyosmium) | BSD-2-Clause | Reading and clipping OpenStreetMap data |
+| [requests](https://github.com/psf/requests) | Apache-2.0 | pyosmium dependency |
+| [urllib3](https://github.com/urllib3/urllib3) | MIT | pyosmium dependency |
+| [charset-normalizer](https://github.com/jawah/charset_normalizer) | MIT | pyosmium dependency |
 
 ## Online services
 
