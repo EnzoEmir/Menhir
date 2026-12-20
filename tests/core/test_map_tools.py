@@ -118,7 +118,9 @@ def test_installed_tools_are_found(
     assert installed_tools.java_executable.name == executable_name
     assert installed_tools.java_executable.read_bytes() == JAVA_CONTENT
     assert installed_tools.planetiler_jar.read_bytes() == PLANETILER_CONTENT
-    assert len(list(tmp_path.iterdir())) == 2
+    # Checks our own files only: antivirus programs may create short-lived copies next to them.
+    assert not (tmp_path / "java.zip").exists()
+    assert not (tmp_path / "java.tar.gz").exists()
 
 
 def test_tools_are_missing_until_both_are_installed(
