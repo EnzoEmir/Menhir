@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from menhir.core.file_download import ChecksumMismatchError, DownloadError
@@ -42,10 +42,10 @@ class FakeGeofabrik:
         self.is_online = True
         self.request_count = 0
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
         self.request_count += 1
         if not self.is_online:
-            raise httpx.ConnectError("no internet")
+            raise httpx2.ConnectError("no internet")
         match str(request.url):
             case address if address == GEOFABRIK_INDEX_URL:
                 regions = [
@@ -53,14 +53,14 @@ class FakeGeofabrik:
                     rectangular_region("state", 5),
                     rectangular_region("town", 1),
                 ]
-                return httpx.Response(200, json={"features": regions})
+                return httpx2.Response(200, json={"features": regions})
             case address if address == LATEST_URL:
-                return httpx.Response(307, headers={"Location": DATED_URL})
+                return httpx2.Response(307, headers={"Location": DATED_URL})
             case address if address == f"{DATED_URL}.md5":
-                return httpx.Response(200, text=f"{self.checksum}  stonefield-260101.osm.pbf\n")
+                return httpx2.Response(200, text=f"{self.checksum}  stonefield-260101.osm.pbf\n")
             case address if address == DATED_URL:
-                return httpx.Response(200, content=self.content)
-        return httpx.Response(404)
+                return httpx2.Response(200, content=self.content)
+        return httpx2.Response(404)
 
 
 @pytest.fixture
@@ -69,8 +69,8 @@ def geofabrik() -> FakeGeofabrik:
 
 
 @pytest.fixture
-def http_client(geofabrik: FakeGeofabrik) -> httpx.Client:
-    return create_http_client(httpx.MockTransport(geofabrik.handle))
+def http_client(geofabrik: FakeGeofabrik) -> httpx2.Client:
+    return create_http_client(httpx2.MockTransport(geofabrik.handle))
 
 
 def ignore_progress(downloaded_bytes: int, total_bytes: int | None) -> None:
@@ -86,17 +86,17 @@ def ignore_progress(downloaded_bytes: int, total_bytes: int | None) -> None:
     ],
 )
 def test_smallest_region_containing_the_whole_area_is_chosen(
-    http_client: httpx.Client, area: BoundingBox, expected_region: str
+    http_client: httpx2.Client, area: BoundingBox, expected_region: str
 ) -> None:
     assert find_smallest_extract(http_client, area).region_id == expected_region
 
 
-def test_area_outside_every_region_is_reported(http_client: httpx.Client) -> None:
+def test_area_outside_every_region_is_reported(http_client: httpx2.Client) -> None:
     with pytest.raises(AreaNotCoveredError):
         find_smallest_extract(http_client, BoundingBox(south=19, west=19, north=21, east=21))
 
 
-def test_extract_is_downloaded_with_progress(http_client: httpx.Client, tmp_path: Path) -> None:
+def test_extract_is_downloaded_with_progress(http_client: httpx2.Client, tmp_path: Path) -> None:
     progress_reports: list[tuple[int, int | None]] = []
 
     extract_file = download_extract(
@@ -112,7 +112,7 @@ def test_extract_is_downloaded_with_progress(http_client: httpx.Client, tmp_path
 
 
 def test_cached_extract_is_reused_without_internet(
-    geofabrik: FakeGeofabrik, http_client: httpx.Client, tmp_path: Path
+    geofabrik: FakeGeofabrik, http_client: httpx2.Client, tmp_path: Path
 ) -> None:
     downloaded_file = download_extract(http_client, STONEFIELD, tmp_path, ignore_progress)
     geofabrik.is_online = False
@@ -123,7 +123,7 @@ def test_cached_extract_is_reused_without_internet(
 
 
 def test_corrupted_download_leaves_no_file(
-    geofabrik: FakeGeofabrik, http_client: httpx.Client, tmp_path: Path
+    geofabrik: FakeGeofabrik, http_client: httpx2.Client, tmp_path: Path
 ) -> None:
     geofabrik.content = b"corrupted"
 
@@ -133,7 +133,7 @@ def test_corrupted_download_leaves_no_file(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_interrupted_download_leaves_no_file(http_client: httpx.Client, tmp_path: Path) -> None:
+def test_interrupted_download_leaves_no_file(http_client: httpx2.Client, tmp_path: Path) -> None:
     def cancel(downloaded_bytes: int, total_bytes: int | None) -> None:
         raise KeyboardInterrupt
 
@@ -144,7 +144,7 @@ def test_interrupted_download_leaves_no_file(http_client: httpx.Client, tmp_path
 
 
 def test_missing_internet_is_reported(
-    geofabrik: FakeGeofabrik, http_client: httpx.Client, tmp_path: Path
+    geofabrik: FakeGeofabrik, http_client: httpx2.Client, tmp_path: Path
 ) -> None:
     geofabrik.is_online = False
 

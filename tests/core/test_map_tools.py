@@ -5,7 +5,7 @@ import tarfile
 import zipfile
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 from menhir.core import map_tools
@@ -58,9 +58,9 @@ class FakeDownloadServer:
         }
         self.request_count = 0
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
         self.request_count += 1
-        return httpx.Response(200, content=self.files[request.url.path])
+        return httpx2.Response(200, content=self.files[request.url.path])
 
 
 @pytest.fixture
@@ -79,8 +79,8 @@ def server(monkeypatch: pytest.MonkeyPatch) -> FakeDownloadServer:
 
 
 @pytest.fixture
-def http_client(server: FakeDownloadServer) -> httpx.Client:
-    return create_http_client(httpx.MockTransport(server.handle))
+def http_client(server: FakeDownloadServer) -> httpx2.Client:
+    return create_http_client(httpx2.MockTransport(server.handle))
 
 
 def use_platform(monkeypatch: pytest.MonkeyPatch, system: str, machine: str) -> None:
@@ -92,7 +92,7 @@ def ignore_progress(downloaded_bytes: int, total_bytes: int | None) -> None:
     pass
 
 
-def install_everything(http_client: httpx.Client, tools_directory: Path) -> MapTools | None:
+def install_everything(http_client: httpx2.Client, tools_directory: Path) -> MapTools | None:
     install_java(http_client, tools_directory, ignore_progress)
     install_planetiler(http_client, tools_directory, ignore_progress)
     return find_map_tools(tools_directory)
@@ -103,7 +103,7 @@ def install_everything(http_client: httpx.Client, tools_directory: Path) -> MapT
     [("Windows", "AMD64", "java.exe"), ("Linux", "x86_64", "java")],
 )
 def test_installed_tools_are_found(
-    http_client: httpx.Client,
+    http_client: httpx2.Client,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     system: str,
@@ -122,7 +122,7 @@ def test_installed_tools_are_found(
 
 
 def test_tools_are_missing_until_both_are_installed(
-    http_client: httpx.Client, tmp_path: Path
+    http_client: httpx2.Client, tmp_path: Path
 ) -> None:
     assert find_map_tools(tmp_path) is None
 
@@ -134,7 +134,7 @@ def test_tools_are_missing_until_both_are_installed(
 
 
 def test_installed_tools_are_not_downloaded_again(
-    server: FakeDownloadServer, http_client: httpx.Client, tmp_path: Path
+    server: FakeDownloadServer, http_client: httpx2.Client, tmp_path: Path
 ) -> None:
     install_everything(http_client, tmp_path)
     requests_before = server.request_count
@@ -146,7 +146,7 @@ def test_installed_tools_are_not_downloaded_again(
 
 @pytest.mark.parametrize("tampered_file", ["/java.zip", "/planetiler.jar"])
 def test_tampered_download_is_refused(
-    server: FakeDownloadServer, http_client: httpx.Client, tmp_path: Path, tampered_file: str
+    server: FakeDownloadServer, http_client: httpx2.Client, tmp_path: Path, tampered_file: str
 ) -> None:
     server.files[tampered_file] = b"tampered"
 
@@ -157,7 +157,7 @@ def test_tampered_download_is_refused(
 
 
 def test_interrupted_extraction_is_repaired(
-    http_client: httpx.Client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    http_client: httpx2.Client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def extract_partially(archive_file: Path, target_directory: Path) -> None:
         incomplete_java = target_directory / "jre" / "bin" / "java.exe"
@@ -177,7 +177,7 @@ def test_interrupted_extraction_is_repaired(
 
 
 def test_unsupported_platform_is_reported(
-    http_client: httpx.Client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    http_client: httpx2.Client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_platform(monkeypatch, "Plan9", "mips")
 

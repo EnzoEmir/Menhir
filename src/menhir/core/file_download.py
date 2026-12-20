@@ -2,7 +2,7 @@ import hashlib
 from collections.abc import Callable
 from pathlib import Path
 
-import httpx
+import httpx2
 
 # Called with the bytes downloaded so far and the total, which is None when the server omits it.
 ProgressCallback = Callable[[int, int | None], None]
@@ -17,7 +17,7 @@ class ChecksumMismatchError(DownloadError):
 
 
 def download_verified_file(
-    http_client: httpx.Client,
+    http_client: httpx2.Client,
     url: str,
     destination: Path,
     checksum_algorithm: str,
@@ -39,7 +39,7 @@ def download_verified_file(
 
 
 def _stream_to_file(
-    http_client: httpx.Client,
+    http_client: httpx2.Client,
     url: str,
     target_file: Path,
     checksum_algorithm: str,
@@ -55,6 +55,6 @@ def _stream_to_file(
                 output.write(chunk)
                 file_hash.update(chunk)
                 report_progress(output.tell(), total_bytes)
-    except httpx.HTTPError as error:
+    except httpx2.HTTPError as error:
         raise DownloadError(f"could not download {url}") from error
     return file_hash.hexdigest()

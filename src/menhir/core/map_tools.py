@@ -5,7 +5,7 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
-import httpx
+import httpx2
 
 from menhir.core.file_download import ProgressCallback, download_verified_file
 
@@ -59,7 +59,7 @@ def find_map_tools(tools_directory: Path) -> MapTools | None:
 
 
 def install_java(
-    http_client: httpx.Client, tools_directory: Path, report_progress: ProgressCallback
+    http_client: httpx2.Client, tools_directory: Path, report_progress: ProgressCallback
 ) -> None:
     """Install the portable Java inside the tools folder, unless it is already there."""
     if _find_java_executable(tools_directory):
@@ -80,7 +80,7 @@ def install_java(
 
 
 def install_planetiler(
-    http_client: httpx.Client, tools_directory: Path, report_progress: ProgressCallback
+    http_client: httpx2.Client, tools_directory: Path, report_progress: ProgressCallback
 ) -> None:
     """Install Planetiler inside the tools folder, unless it is already there."""
     planetiler_jar = _planetiler_jar_path(tools_directory)

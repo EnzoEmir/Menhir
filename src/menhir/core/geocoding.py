@@ -3,7 +3,7 @@ from threading import Lock
 from time import monotonic, sleep
 from typing import Any
 
-import httpx
+import httpx2
 
 from menhir.core.models import BoundingBox
 
@@ -31,7 +31,7 @@ class CityGeocoder:
     Share a single instance across the whole app so that these limits hold.
     """
 
-    def __init__(self, http_client: httpx.Client, search_url: str = NOMINATIM_SEARCH_URL) -> None:
+    def __init__(self, http_client: httpx2.Client, search_url: str = NOMINATIM_SEARCH_URL) -> None:
         self._http_client = http_client
         self._search_url = search_url
         self._request_lock = Lock()
@@ -67,7 +67,7 @@ class CityGeocoder:
             )
             response.raise_for_status()
             return [_candidate_from_json(place) for place in response.json()]
-        except httpx.HTTPError as error:
+        except httpx2.HTTPError as error:
             raise GeocodingError("could not reach the city search service") from error
         except (KeyError, TypeError, ValueError) as error:
             raise GeocodingError("unexpected answer from the city search service") from error

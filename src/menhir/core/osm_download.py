@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 from shapely.geometry import box, shape
 
 from menhir.core.file_download import DownloadError, ProgressCallback, download_verified_file
@@ -22,7 +22,7 @@ class OsmExtract:
     url: str
 
 
-def find_smallest_extract(http_client: httpx.Client, area: BoundingBox) -> OsmExtract:
+def find_smallest_extract(http_client: httpx2.Client, area: BoundingBox) -> OsmExtract:
     """Find the smallest Geofabrik region that contains the whole area."""
     regions = _fetch_regions(http_client)
     area_rectangle = box(area.west, area.south, area.east, area.north)
@@ -42,7 +42,7 @@ def find_smallest_extract(http_client: httpx.Client, area: BoundingBox) -> OsmEx
 
 
 def download_extract(
-    http_client: httpx.Client,
+    http_client: httpx2.Client,
     extract: OsmExtract,
     cache_directory: Path,
     report_progress: ProgressCallback,
@@ -58,14 +58,14 @@ def download_extract(
     return extract_file
 
 
-def _fetch_regions(http_client: httpx.Client) -> list[dict[str, Any]]:
+def _fetch_regions(http_client: httpx2.Client) -> list[dict[str, Any]]:
     try:
         return http_client.get(GEOFABRIK_INDEX_URL).raise_for_status().json()["features"]
-    except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
+    except (httpx2.HTTPError, KeyError, TypeError, ValueError) as error:
         raise DownloadError("could not read the list of Geofabrik regions") from error
 
 
-def _resolve_dated_file(http_client: httpx.Client, latest_url: str) -> tuple[str, str]:
+def _resolve_dated_file(http_client: httpx2.Client, latest_url: str) -> tuple[str, str]:
     """Return the URL and the checksum of the file that "latest" points to right now.
 
     "latest" changes every day. Using the dated URL keeps the file and its checksum in sync.
@@ -74,5 +74,5 @@ def _resolve_dated_file(http_client: httpx.Client, latest_url: str) -> tuple[str
         dated_url = str(http_client.head(latest_url).raise_for_status().url)
         checksum_text = http_client.get(f"{dated_url}.md5").raise_for_status().text
         return dated_url, checksum_text.split()[0]
-    except (httpx.HTTPError, IndexError) as error:
+    except (httpx2.HTTPError, IndexError) as error:
         raise DownloadError(f"could not read the checksum of {latest_url}") from error

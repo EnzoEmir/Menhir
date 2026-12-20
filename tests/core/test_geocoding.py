@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-import httpx
+import httpx2
 import pytest
 
 from menhir.core import geocoding
@@ -23,16 +23,16 @@ STONEFIELD = CityCandidate(
 
 
 class FakeNominatim:
-    def __init__(self, answer: Callable[[], httpx.Response]) -> None:
+    def __init__(self, answer: Callable[[], httpx2.Response]) -> None:
         self.answer = answer
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         return self.answer()
 
     def create_geocoder(self) -> CityGeocoder:
-        return CityGeocoder(create_http_client(httpx.MockTransport(self.handle)))
+        return CityGeocoder(create_http_client(httpx2.MockTransport(self.handle)))
 
 
 class FakeClock:
@@ -58,7 +58,7 @@ def fake_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
 
 @pytest.fixture
 def nominatim() -> FakeNominatim:
-    return FakeNominatim(lambda: httpx.Response(200, json=[STONEFIELD_JSON]))
+    return FakeNominatim(lambda: httpx2.Response(200, json=[STONEFIELD_JSON]))
 
 
 def test_search_returns_candidates_with_their_area(nominatim: FakeNominatim) -> None:
@@ -104,7 +104,7 @@ def test_blank_name_makes_no_request(nominatim: FakeNominatim) -> None:
 
 
 def test_no_match_returns_empty_list() -> None:
-    nominatim = FakeNominatim(lambda: httpx.Response(200, json=[]))
+    nominatim = FakeNominatim(lambda: httpx2.Response(200, json=[]))
 
     assert nominatim.create_geocoder().search("Nowhere", "en") == []
 
@@ -118,15 +118,15 @@ def test_no_match_returns_empty_list() -> None:
     ],
 )
 def test_unusable_answer_raises_geocoding_error(bad_answer: object) -> None:
-    nominatim = FakeNominatim(lambda: httpx.Response(200, json=bad_answer))
+    nominatim = FakeNominatim(lambda: httpx2.Response(200, json=bad_answer))
 
     with pytest.raises(GeocodingError):
         nominatim.create_geocoder().search("Stonefield", "en")
 
 
 def test_failure_is_reported_and_not_cached(nominatim: FakeNominatim) -> None:
-    def fail_without_internet() -> httpx.Response:
-        raise httpx.ConnectError("no internet")
+    def fail_without_internet() -> httpx2.Response:
+        raise httpx2.ConnectError("no internet")
 
     working_answer = nominatim.answer
     geocoder = nominatim.create_geocoder()
@@ -134,7 +134,7 @@ def test_failure_is_reported_and_not_cached(nominatim: FakeNominatim) -> None:
     nominatim.answer = fail_without_internet
     with pytest.raises(GeocodingError):
         geocoder.search("Stonefield", "en")
-    nominatim.answer = lambda: httpx.Response(503)
+    nominatim.answer = lambda: httpx2.Response(503)
     with pytest.raises(GeocodingError):
         geocoder.search("Stonefield", "en")
 

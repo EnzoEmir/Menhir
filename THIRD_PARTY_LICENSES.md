@@ -22,19 +22,29 @@ Components used by Menhir and their licenses. None of them are included in this 
 | Component | License | Used for |
 | --- | --- | --- |
 | [Python](https://www.python.org/) | PSF-2.0 | Language runtime |
-| [httpx](https://github.com/encode/httpx) | BSD-3-Clause | City search and data downloads |
-| [httpcore](https://github.com/encode/httpcore) | BSD-3-Clause | httpx dependency |
-| [anyio](https://github.com/agronholm/anyio) | MIT | httpx dependency |
-| [certifi](https://github.com/certifi/python-certifi) | MPL-2.0 | httpx dependency |
-| [h11](https://github.com/python-hyper/h11) | MIT | httpx dependency |
-| [idna](https://github.com/kjd/idna) | BSD-3-Clause | httpx dependency |
-| [typing_extensions](https://github.com/python/typing_extensions) | PSF-2.0 | httpx dependency |
+| [httpx2](https://github.com/pydantic/httpx2) | BSD-3-Clause | City search and data downloads |
+| [httpcore2](https://github.com/pydantic/httpx2) | BSD-3-Clause | httpx2 dependency |
+| [truststore](https://github.com/sethmlarson/truststore) | MIT | httpx2 dependency |
+| [anyio](https://github.com/agronholm/anyio) | MIT | httpx2 dependency |
+| [certifi](https://github.com/certifi/python-certifi) | MPL-2.0 | pyosmium dependency |
+| [h11](https://github.com/python-hyper/h11) | MIT | httpx2 dependency |
+| [idna](https://github.com/kjd/idna) | BSD-3-Clause | httpx2 dependency |
+| [typing_extensions](https://github.com/python/typing_extensions) | PSF-2.0 | httpx2 dependency |
 | [Shapely](https://github.com/shapely/shapely) | BSD-3-Clause, bundles [GEOS](https://libgeos.org/) (LGPL-2.1) | Geometry |
 | [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Shapely dependency |
 | [pyosmium](https://github.com/osmcode/pyosmium) | BSD-2-Clause | Reading and clipping OpenStreetMap data |
 | [requests](https://github.com/psf/requests) | Apache-2.0 | pyosmium dependency |
 | [urllib3](https://github.com/urllib3/urllib3) | MIT | pyosmium dependency |
 | [charset-normalizer](https://github.com/jawah/charset_normalizer) | MIT | pyosmium dependency |
+| [FastAPI](https://github.com/fastapi/fastapi) | MIT | Local server |
+| [Starlette](https://github.com/Kludex/starlette) | BSD-3-Clause | FastAPI dependency |
+| [Pydantic and pydantic-core](https://github.com/pydantic/pydantic) | MIT | FastAPI dependency |
+| [annotated-types](https://github.com/annotated-types/annotated-types) | MIT | FastAPI dependency |
+| [annotated-doc](https://github.com/fastapi/annotated-doc) | MIT | FastAPI dependency |
+| [typing-inspection](https://github.com/pydantic/typing-inspection) | MIT | FastAPI dependency |
+| [OpenTelemetry API](https://github.com/open-telemetry/opentelemetry-python) | Apache-2.0 | FastAPI dependency, turned off in Menhir |
+| [Uvicorn](https://github.com/Kludex/uvicorn) | BSD-3-Clause | Local server |
+| [click](https://github.com/pallets/click) | BSD-3-Clause | Uvicorn dependency |
 
 ## External tools
 
