@@ -34,6 +34,9 @@ function showNotice(messageId) {
   notice.hidden = false;
 }
 
+// Lets the app know that this page is open. See open_pages.py.
+new EventSource("/api/open-page");
+
 openFirstReadyMap().catch((error) => {
   console.error(error);
   showNotice("load-error-message");

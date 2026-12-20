@@ -30,6 +30,14 @@ class AppDirectories:
     def tile_sources_cache(self) -> Path:
         return self.data / "cache" / "planetiler"
 
+    @property
+    def window_storage(self) -> Path:
+        return self.data / "window"
+
+    @property
+    def log_file(self) -> Path:
+        return self.data / "menhir.log"
+
     def map_directory(self, map_project_id: int) -> Path:
         return self.data / "maps" / str(map_project_id)
 

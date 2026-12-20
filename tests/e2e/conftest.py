@@ -3,11 +3,13 @@ import shutil
 import socket
 import threading
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 import uvicorn
+from fastapi import FastAPI
 
 from menhir.api.app import LOCAL_HOST, create_app
 from menhir.core import database
@@ -35,19 +37,28 @@ class RunningApp:
             database.update_map_project_status(connection, map_project.id, MapStatus.READY)
 
 
-@pytest.fixture
-def running_app(tmp_path: Path) -> Iterator[RunningApp]:
-    directories = AppDirectories(root=tmp_path)
+@contextmanager
+def serve(app: FastAPI) -> Iterator[str]:
+    """Run the app in the background and return its address."""
+    config = uvicorn.Config(app, log_level="warning", timeout_graceful_shutdown=1)
+    server = uvicorn.Server(config)
     with socket.create_server((LOCAL_HOST, 0)) as listener:
-        server = uvicorn.Server(uvicorn.Config(create_app(directories), log_level="warning"))
         server_thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]})
         server_thread.start()
-        yield RunningApp(f"http://{LOCAL_HOST}:{listener.getsockname()[1]}", directories)
+        yield f"http://{LOCAL_HOST}:{listener.getsockname()[1]}"
         server.should_exit = True
         server_thread.join()
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
+def running_app(tmp_path: Path) -> Iterator[RunningApp]:
+    directories = AppDirectories(root=tmp_path)
+    with serve(create_app(directories)) as address:
+        yield RunningApp(address, directories)
+
+
+# Playwright keeps an event loop running, which breaks the tests of other folders if left open.
+@pytest.fixture(scope="module")
 def browser() -> Iterator[Browser]:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()

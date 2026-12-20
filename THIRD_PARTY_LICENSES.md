@@ -58,6 +58,13 @@ Stored in `src/menhir/web/static/vendor/`, each one next to its license file.
 | [OpenTelemetry API](https://github.com/open-telemetry/opentelemetry-python) | Apache-2.0 | FastAPI dependency, turned off in Menhir |
 | [Uvicorn](https://github.com/Kludex/uvicorn) | BSD-3-Clause | Local server |
 | [click](https://github.com/pallets/click) | BSD-3-Clause | Uvicorn dependency |
+| [pywebview](https://github.com/r0x0r/pywebview) | BSD-3-Clause | App window on Windows |
+| [pythonnet](https://github.com/pythonnet/pythonnet) | MIT | pywebview dependency |
+| [clr-loader](https://github.com/pythonnet/clr-loader) | MIT | pywebview dependency |
+| [cffi](https://github.com/python-cffi/cffi) | MIT-0 | pywebview dependency |
+| [pycparser](https://github.com/eliben/pycparser) | BSD-3-Clause | pywebview dependency |
+| [bottle](https://github.com/bottlepy/bottle) | MIT | pywebview dependency |
+| [proxy_tools](https://github.com/jtushman/proxy_tools) | MIT | pywebview dependency |
 
 ## External tools
 

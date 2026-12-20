@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from menhir.api.maps import create_maps_router
+from menhir.api.open_pages import OpenPages, create_open_pages_router
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
 
@@ -25,7 +26,7 @@ SECURITY_HEADERS = {
 }
 
 
-def create_app(directories: AppDirectories) -> FastAPI:
+def create_app(directories: AppDirectories, open_pages: OpenPages | None = None) -> FastAPI:
     _register_script_types()
     _prepare_database(directories)
     app = FastAPI(
@@ -41,6 +42,7 @@ def create_app(directories: AppDirectories) -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[LOCAL_HOST])
     app.middleware("http")(_add_security_headers)
     app.include_router(create_maps_router(directories))
+    app.include_router(create_open_pages_router(open_pages))
     app.mount("/", StaticFiles(directory=WEB_DIRECTORY, html=True))
     return app
 
