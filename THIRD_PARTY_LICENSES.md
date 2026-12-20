@@ -36,6 +36,15 @@ Components used by Menhir and their licenses. None of them are included in this 
 | [urllib3](https://github.com/urllib3/urllib3) | MIT | pyosmium dependency |
 | [charset-normalizer](https://github.com/jawah/charset_normalizer) | MIT | pyosmium dependency |
 
+## External tools
+
+Downloaded from their official releases into `tools/` and run as separate programs. Menhir does not distribute them.
+
+| Component | License | Used for |
+| --- | --- | --- |
+| [Eclipse Temurin](https://adoptium.net/) (Java runtime) | GPL-2.0 with Classpath Exception | Running Planetiler |
+| [Planetiler](https://github.com/onthegomap/planetiler) | Apache-2.0 | Vector map generation |
+
 ## Online services
 
 | Service | Terms | Used for |
