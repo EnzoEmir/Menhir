@@ -54,6 +54,10 @@ def extract_file(tmp_path: Path) -> Path:
     return extract_file
 
 
+def never_cancel() -> None:
+    pass
+
+
 def read_ids(osm_file: Path) -> dict[str, set[int]]:
     ids: dict[str, set[int]] = {"n": set(), "w": set(), "r": set()}
     for osm_object in osmium.FileProcessor(osm_file):
@@ -64,7 +68,7 @@ def read_ids(osm_file: Path) -> dict[str, set[int]]:
 def test_clip_keeps_everything_that_touches_the_area(extract_file: Path) -> None:
     clipped_file = extract_file.parent / "maps" / "clipped.osm.pbf"
 
-    clip_extract(extract_file, AREA, clipped_file)
+    clip_extract(extract_file, AREA, clipped_file, never_cancel)
 
     assert read_ids(clipped_file) == {
         "n": {INSIDE_SHOP, INSIDE_CORNER, OUTSIDE_CORNER, FAR_CORNER, FAR_END},
@@ -76,7 +80,7 @@ def test_clip_keeps_everything_that_touches_the_area(extract_file: Path) -> None
 def test_clip_keeps_tags_and_records_the_area(extract_file: Path) -> None:
     clipped_file = extract_file.parent / "clipped.osm.pbf"
 
-    clip_extract(extract_file, AREA, clipped_file)
+    clip_extract(extract_file, AREA, clipped_file, never_cancel)
 
     shop_tags = [
         dict(node.tags)
@@ -97,7 +101,19 @@ def test_failed_clip_keeps_the_previous_file(tmp_path: Path) -> None:
     clipped_file.write_bytes(b"previous map")
 
     with pytest.raises(RuntimeError):
-        clip_extract(corrupted_extract, AREA, clipped_file)
+        clip_extract(corrupted_extract, AREA, clipped_file, never_cancel)
 
     assert clipped_file.read_bytes() == b"previous map"
     assert sorted(tmp_path.iterdir()) == [clipped_file, corrupted_extract]
+
+
+def test_cancelled_clip_leaves_no_file(extract_file: Path) -> None:
+    def cancel() -> None:
+        raise KeyboardInterrupt
+
+    clipped_file = extract_file.parent / "maps" / "clipped.osm.pbf"
+
+    with pytest.raises(KeyboardInterrupt):
+        clip_extract(extract_file, AREA, clipped_file, cancel)
+
+    assert list(clipped_file.parent.iterdir()) == []

@@ -93,13 +93,13 @@ def main() -> None:
         town_file = Path(working_directory) / "town.osm.pbf"
         clipped_file = Path(working_directory) / "clipped.osm.pbf"
         build_town(town_file)
-        clip_extract(town_file, TOWN_AREA, clipped_file)
+        clip_extract(town_file, TOWN_AREA, clipped_file, lambda: None)
         generate_map_tiles(
             directories.tools,
             clipped_file,
             directories.tile_sources_cache,
             TILES_FILE,
-            lambda stage: print(stage),
+            lambda: None,
         )
 
 

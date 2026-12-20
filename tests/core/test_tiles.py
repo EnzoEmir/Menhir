@@ -1,4 +1,5 @@
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import osmium
@@ -10,19 +11,11 @@ from menhir.core.http_client import create_http_client
 from menhir.core.map_tools import MapTools, install_java, install_planetiler
 from menhir.core.models import BoundingBox
 from menhir.core.osm_clip import clip_extract
-from menhir.core.tiles import (
-    GenerationStage,
-    MapGenerationError,
-    MapToolsMissingError,
-    generate_map_tiles,
-)
+from menhir.core.tiles import MapGenerationError, MapToolsMissingError, generate_map_tiles
 
 SUCCESSFUL_RUN = """
 from pathlib import Path
 print("0:00:00 [sources] Starting...")
-print("0:00:01 [osm_pass1] Starting...")
-print("0:00:02 [osm_pass2] Starting...")
-print("0:00:03 [archive] Starting...", flush=True)
 Path("partial-map.pmtiles").write_bytes(b"new map")
 """
 FAILED_RUN = """
@@ -31,6 +24,18 @@ Path("partial-map.pmtiles").write_bytes(b"half a map")
 print("ERROR Can't reach example.test (no network connection?). Try again later.")
 raise SystemExit(1)
 """
+ENDLESS_RUN = """
+import time
+from pathlib import Path
+Path("partial-map.pmtiles").write_bytes(b"half a map")
+while True:
+    print("0:00:00 [archive] still working", flush=True)
+    time.sleep(0.05)
+"""
+
+
+def never_cancel() -> None:
+    pass
 
 
 @pytest.fixture
@@ -46,31 +51,37 @@ def replace_planetiler(monkeypatch: pytest.MonkeyPatch, script: str) -> None:
     monkeypatch.setattr(tiles, "_build_command", lambda *_: [sys.executable, "-c", script])
 
 
-def generate(tiles_file: Path) -> list[GenerationStage]:
-    reported_stages: list[GenerationStage] = []
+def generate(tiles_file: Path, stop_if_cancelled: Callable[[], None] = never_cancel) -> None:
     generate_map_tiles(
         tools_directory=tiles_file.parent / "tools",
         clipped_extract=tiles_file.parent / "clipped.osm.pbf",
         sources_cache=tiles_file.parent / "cache",
         tiles_file=tiles_file,
-        report_stage=reported_stages.append,
+        stop_if_cancelled=stop_if_cancelled,
     )
-    return reported_stages
 
 
-def test_generation_replaces_the_map_and_reports_each_stage(
-    tiles_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_generation_replaces_the_map(tiles_file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     replace_planetiler(monkeypatch, SUCCESSFUL_RUN)
 
-    reported_stages = generate(tiles_file)
+    generate(tiles_file)
 
-    assert reported_stages == [
-        GenerationStage.PREPARING,
-        GenerationStage.READING_MAP_DATA,
-        GenerationStage.WRITING_MAP,
-    ]
     assert tiles_file.read_bytes() == b"new map"
+    assert list(tiles_file.parent.iterdir()) == [tiles_file]
+
+
+def test_cancelling_stops_planetiler_and_keeps_the_previous_map(
+    tiles_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cancel() -> None:
+        raise KeyboardInterrupt
+
+    replace_planetiler(monkeypatch, ENDLESS_RUN)
+
+    with pytest.raises(KeyboardInterrupt):
+        generate(tiles_file, stop_if_cancelled=cancel)
+
+    assert tiles_file.read_bytes() == b"previous map"
     assert list(tiles_file.parent.iterdir()) == [tiles_file]
 
 
@@ -120,9 +131,10 @@ def test_real_planetiler_generates_a_map(tmp_path: Path) -> None:
         street_tags = {"highway": "primary", "name": "Fictional Avenue"}
         writer.add_way(Way(id=1, version=1, nodes=[1, 2], tags=street_tags))
     clipped_file = folder / "clipped.osm.pbf"
-    clip_extract(extract_file, BoundingBox(south=1, west=10, north=1.05, east=10.05), clipped_file)
+    area = BoundingBox(south=1, west=10, north=1.05, east=10.05)
+    clip_extract(extract_file, area, clipped_file, never_cancel)
     tiles_file = folder / "map.pmtiles"
 
-    generate_map_tiles(tools_directory, clipped_file, folder / "cache", tiles_file, lambda _: None)
+    generate_map_tiles(tools_directory, clipped_file, folder / "cache", tiles_file, never_cancel)
 
     assert tiles_file.read_bytes().startswith(b"PMTiles")

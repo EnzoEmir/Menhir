@@ -1,4 +1,5 @@
 import hashlib
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
@@ -7,9 +8,16 @@ import httpx2
 # Called with the bytes downloaded so far and the total, which is None when the server omits it.
 ProgressCallback = Callable[[int, int | None], None]
 
+# Space that must be left after a download, for the temporary files of the next steps.
+RESERVED_DISK_BYTES = 2_000_000_000
+
 
 class DownloadError(Exception):
     """The file could not be downloaded."""
+
+
+class NotEnoughSpaceError(Exception):
+    """The disk is too full for the download and the files made from it."""
 
 
 class ChecksumMismatchError(DownloadError):
@@ -51,6 +59,7 @@ def _stream_to_file(
             response.raise_for_status()
             content_length = response.headers.get("Content-Length")
             total_bytes = int(content_length) if content_length else None
+            _check_free_space(target_file.parent, total_bytes or 0)
             for chunk in response.iter_bytes():
                 output.write(chunk)
                 file_hash.update(chunk)
@@ -58,3 +67,8 @@ def _stream_to_file(
     except httpx2.HTTPError as error:
         raise DownloadError(f"could not download {url}") from error
     return file_hash.hexdigest()
+
+
+def _check_free_space(directory: Path, needed_bytes: int) -> None:
+    if shutil.disk_usage(directory).free < needed_bytes + RESERVED_DISK_BYTES:
+        raise NotEnoughSpaceError(f"less than {needed_bytes + RESERVED_DISK_BYTES} bytes free")

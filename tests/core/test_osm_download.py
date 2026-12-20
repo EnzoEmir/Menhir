@@ -5,7 +5,12 @@ from typing import Any
 import httpx2
 import pytest
 
-from menhir.core.file_download import ChecksumMismatchError, DownloadError
+from menhir.core import file_download
+from menhir.core.file_download import (
+    ChecksumMismatchError,
+    DownloadError,
+    NotEnoughSpaceError,
+)
 from menhir.core.http_client import create_http_client
 from menhir.core.models import BoundingBox
 from menhir.core.osm_download import (
@@ -152,3 +157,14 @@ def test_missing_internet_is_reported(
         find_smallest_extract(http_client, BoundingBox(south=0.2, west=0.2, north=0.8, east=0.8))
     with pytest.raises(DownloadError):
         download_extract(http_client, STONEFIELD, tmp_path, ignore_progress)
+
+
+def test_download_does_not_start_when_the_disk_is_too_full(
+    http_client: httpx2.Client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(file_download, "RESERVED_DISK_BYTES", 10**18)
+
+    with pytest.raises(NotEnoughSpaceError):
+        download_extract(http_client, STONEFIELD, tmp_path, ignore_progress)
+
+    assert list(tmp_path.iterdir()) == []

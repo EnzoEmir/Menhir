@@ -1,26 +1,9 @@
-import re
 import shutil
 import subprocess
 from collections.abc import Callable
-from enum import StrEnum
 from pathlib import Path
 
 from menhir.core.map_tools import MapTools, find_map_tools
-
-
-class GenerationStage(StrEnum):
-    PREPARING = "preparing"
-    READING_MAP_DATA = "reading_map_data"
-    WRITING_MAP = "writing_map"
-
-
-StageCallback = Callable[[GenerationStage], None]
-
-PLANETILER_STAGES = {
-    "osm_pass1": GenerationStage.READING_MAP_DATA,
-    "archive": GenerationStage.WRITING_MAP,
-}
-STAGE_START_PATTERN = re.compile(r"^[\d:]+ \[(\w+)\] Starting")
 
 
 class MapToolsMissingError(Exception):
@@ -36,11 +19,12 @@ def generate_map_tiles(
     clipped_extract: Path,
     sources_cache: Path,
     tiles_file: Path,
-    report_stage: StageCallback,
+    stop_if_cancelled: Callable[[], None],
 ) -> None:
     """Turn the clipped extract into a .pmtiles file. Needs internet the first time.
 
     Planetiler downloads water and low zoom shapes for the area and keeps them in sources_cache.
+    stop_if_cancelled is called often, and cancels the work by raising an exception.
     """
     map_tools = find_map_tools(tools_directory)
     if map_tools is None:
@@ -51,9 +35,8 @@ def generate_map_tiles(
     command = _build_command(
         map_tools, clipped_extract, sources_cache, partial_file, working_directory
     )
-    report_stage(GenerationStage.PREPARING)
     try:
-        _run_planetiler(command, partial_file.parent, report_stage)
+        _run_planetiler(command, partial_file.parent, stop_if_cancelled)
         partial_file.replace(tiles_file)
     finally:
         partial_file.unlink(missing_ok=True)
@@ -79,11 +62,13 @@ def _build_command(
         f"--output={output_file.name}",
         "--force",
         "--color=false",
+        # Each progress line is a chance to cancel.
+        "--loginterval=1s",
     ]
 
 
 def _run_planetiler(
-    command: list[str], output_directory: Path, report_stage: StageCallback
+    command: list[str], output_directory: Path, stop_if_cancelled: Callable[[], None]
 ) -> None:
     failure_reason = "planetiler stopped without giving a reason"
     with subprocess.Popen(
@@ -100,9 +85,7 @@ def _run_planetiler(
             for line in process.stdout or ():
                 if line.startswith("ERROR "):
                     failure_reason = line.removeprefix("ERROR ").strip()
-                stage_start = STAGE_START_PATTERN.match(line)
-                if stage_start and stage_start[1] in PLANETILER_STAGES:
-                    report_stage(PLANETILER_STAGES[stage_start[1]])
+                stop_if_cancelled()
         except BaseException:
             process.kill()
             raise
