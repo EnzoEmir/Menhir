@@ -57,6 +57,7 @@
       <summary data-message="layers.title"></summary>
       <fieldset>
         <legend data-message="layers.legend"></legend>
+        <label><input type="checkbox" name="layer-group" value="places" checked> <span data-message="layers.places"></span></label>
         <label><input type="checkbox" name="layer-group" value="streets" checked> <span data-message="layers.streets"></span></label>
         <label><input type="checkbox" name="layer-group" value="names" checked> <span data-message="layers.names"></span></label>
         <label><input type="checkbox" name="layer-group" value="water" checked> <span data-message="layers.water"></span></label>
@@ -65,6 +66,51 @@
         <label><input type="checkbox" name="layer-group" value="boundaries"> <span data-message="layers.boundaries"></span></label>
       </fieldset>
     </details>
+
+    <button type="button" id="add-place" class="primary" data-message="place.add" hidden></button>
+
+    <section id="place-card" class="side-panel" aria-labelledby="place-card-name" hidden>
+      <h2 id="place-card-name"></h2>
+      <p id="place-card-notes" class="notes"></p>
+      <p id="place-card-coordinates" class="coordinates"></p>
+      <div class="buttons">
+        <button type="button" id="edit-place" class="primary" data-message="place.edit"></button>
+        <button type="button" id="delete-place" data-message="place.delete"></button>
+        <button type="button" id="close-place-card" data-message="place.close"></button>
+      </div>
+    </section>
+
+    <section id="place-editor" class="side-panel" aria-labelledby="place-editor-title" hidden>
+      <h2 id="place-editor-title"></h2>
+      <form id="place-form">
+        <div class="field">
+          <label for="place-coordinates" data-message="place.coordinates"></label>
+          <input id="place-coordinates" type="text" required maxlength="60" autocomplete="off" aria-describedby="coordinates-hint">
+          <small id="coordinates-hint" data-message="place.coordinates.hint"></small>
+        </div>
+        <div class="field">
+          <label for="place-name" data-message="place.name"></label>
+          <input id="place-name" type="text" required maxlength="80" autocomplete="off">
+        </div>
+        <fieldset class="field">
+          <legend data-message="place.icon"></legend>
+          <div id="place-icons" class="choices"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend data-message="place.color"></legend>
+          <div id="place-colors" class="choices"></div>
+        </fieldset>
+        <div class="field">
+          <label for="place-notes" data-message="place.notes"></label>
+          <textarea id="place-notes" rows="3" maxlength="2000"></textarea>
+        </div>
+        <p id="place-notice" class="form-error" role="alert"></p>
+        <div class="buttons">
+          <button type="submit" id="save-place" class="primary" data-message="place.save"></button>
+          <button type="button" id="cancel-place" data-message="dialog.back"></button>
+        </div>
+      </form>
+    </section>
 
     <dialog id="new-map-dialog" aria-labelledby="new-map-title">
       <h2 id="new-map-title" data-message="new_map.title"></h2>

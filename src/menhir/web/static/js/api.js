@@ -3,6 +3,8 @@ const KNOWN_ERRORS = new Set([
   "area_too_large",
   "city_search_unavailable",
   "map_not_found",
+  "place_not_found",
+  "place_outside_map",
 ]);
 
 export class ApiError extends Error {
@@ -35,6 +37,11 @@ export const createMap = (newMap) => send("POST", "/api/maps", newMap);
 export const deleteMap = (mapId) => send("DELETE", `/api/maps/${mapId}`);
 export const readBuild = (mapId) => send("GET", `/api/maps/${mapId}/build`);
 export const retryBuild = (mapId) => send("POST", `/api/maps/${mapId}/build`);
+
+export const listPlaces = (mapId) => send("GET", `/api/maps/${mapId}/points`);
+export const createPlace = (mapId, place) => send("POST", `/api/maps/${mapId}/points`, place);
+export const updatePlace = (placeId, place) => send("PUT", `/api/points/${placeId}`, place);
+export const deletePlace = (placeId) => send("DELETE", `/api/points/${placeId}`);
 
 export function searchCities(name) {
   const parameters = new URLSearchParams({ name, language: navigator.language });

@@ -83,6 +83,7 @@ export function createMapStyle(tilesUrl, visibleGroups) {
     version: 8,
     sources: {
       city: { type: "vector", url: `pmtiles://${tilesUrl}`, attribution: ATTRIBUTION },
+      places: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     },
     layers: createLayers().map((layer) => ({
       ...layer,
@@ -114,6 +115,7 @@ function createLayers() {
     ...inGroups(["names", "streets"], streetNameLayers()),
     ...inGroups(["names", "metro"], [metroStationNameLayer()]),
     ...inGroups(["names"], placeNameLayers()),
+    ...inGroups(["places"], myPlaceLayers()),
   ];
 }
 
@@ -360,5 +362,40 @@ function placeNameLayers() {
       ],
       layout: { "symbol-sort-key": ["get", "rank"] },
     }),
+  ];
+}
+
+function myPlaceLayers() {
+  return [
+    {
+      id: "place-pin",
+      type: "symbol",
+      source: "places",
+      layout: {
+        "icon-image": ["get", "pin"],
+        "icon-anchor": "bottom",
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+    },
+    {
+      id: "place-name",
+      type: "symbol",
+      source: "places",
+      minzoom: 11,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": FONTS.bold,
+        "text-size": 14,
+        "text-anchor": "top",
+        "text-offset": [0, 0.3],
+        "text-max-width": 9,
+      },
+      paint: {
+        "text-color": COLORS.text,
+        "text-halo-color": COLORS.textHalo,
+        "text-halo-width": 2,
+      },
+    },
   ];
 }

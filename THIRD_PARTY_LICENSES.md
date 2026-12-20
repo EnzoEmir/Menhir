@@ -10,6 +10,7 @@ Stored in `src/menhir/web/static/vendor/`, each one next to its license file.
 | --- | --- | --- |
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) 6.23.0 | BSD-3-Clause | Interactive map |
 | [PMTiles](https://github.com/protomaps/PMTiles) 4.5.0, bundles [fflate](https://github.com/101arrowz/fflate) (MIT) | BSD-3-Clause | Reading the local map file |
+| [Maki](https://github.com/mapbox/maki) 8.2.0 icons | CC0-1.0 | Icons of the places |
 | [Overpass](https://github.com/RedHatOfficial/Overpass) font | OFL-1.1 | Interface and map text |
 
 ## Development tools

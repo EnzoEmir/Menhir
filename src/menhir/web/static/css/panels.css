@@ -126,7 +126,8 @@
 }
 
 .message-card h2,
-dialog h2 {
+dialog h2,
+.side-panel h2 {
   margin: 0 0 0.75rem;
   font-size: 1.6rem;
   line-height: 1.2;
@@ -213,7 +214,9 @@ dialog::backdrop {
 }
 
 dialog legend,
-dialog label[for] {
+dialog label[for],
+.side-panel legend,
+.side-panel label[for] {
   display: block;
   margin-bottom: 0.3rem;
   font-weight: 700;
@@ -252,4 +255,113 @@ dialog label[for] {
 
 .credit {
   font-size: 0.85rem;
+}
+
+#add-place {
+  position: absolute;
+  top: 74px;
+  left: 12px;
+}
+
+.side-panel {
+  position: absolute;
+  top: 74px;
+  left: 12px;
+  box-sizing: border-box;
+  width: min(90vw, 21rem);
+  max-height: calc(100% - 74px - 3rem);
+  padding: 1rem;
+  overflow-y: auto;
+  border: 1px solid var(--panel-edge);
+  border-radius: 7px;
+  background: var(--panel);
+  line-height: 1.45;
+}
+
+.side-panel h2 {
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.side-panel .field {
+  margin: 0 0 0.75rem;
+}
+
+/* Always in sight, even when the form is taller than the window. */
+#place-form .buttons {
+  position: sticky;
+  bottom: -1rem;
+  margin: 0 -1rem -1rem;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--panel);
+}
+
+.notes {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.coordinates {
+  font-variant-numeric: tabular-nums;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.choices input {
+  position: absolute;
+  opacity: 0;
+}
+
+.choices label {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choices label:hover {
+  background: var(--stone);
+}
+
+.choices label:has(:checked) {
+  border-color: var(--sign-green);
+  background: var(--stone);
+}
+
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--sign-green);
+  outline-offset: 1px;
+}
+
+.choices img {
+  width: 20px;
+  height: 20px;
+}
+
+.color-swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+.form-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+#map .choosing-location {
+  cursor: crosshair;
 }

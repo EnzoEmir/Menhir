@@ -61,7 +61,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -121,7 +122,8 @@ legend {
 }
 
 input[type="search"],
-input[type="text"] {
+input[type="text"],
+textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 0.6rem 0.7rem 0.45rem;
@@ -129,6 +131,10 @@ input[type="text"] {
   border-radius: 6px;
   background: var(--sign-white);
   color: inherit;
+}
+
+textarea {
+  resize: vertical;
 }
 
 input[type="range"] {

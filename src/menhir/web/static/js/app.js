@@ -6,6 +6,7 @@ import { setVisibleGroups, showMap } from "./map-view.js";
 import { showMapsMenu } from "./maps-menu.js";
 import { loadMessages, message } from "./messages.js";
 import { connectNewMapDialog, openNewMapDialog } from "./new-map-dialog.js";
+import { closePlaces, connectPlaces, openPlaces } from "./places.js";
 
 const VIEW_IDS = ["map", "welcome", "build", "build-failure"];
 const layerPanel = document.getElementById("layer-panel");
@@ -16,6 +17,7 @@ let currentMap = null;
 async function start() {
   await loadMessages("en");
   connectLayerPanel(layerPanel, (visibleGroups) => setVisibleGroups(currentMap, visibleGroups));
+  connectPlaces(reportErrors);
   connectNewMapDialog((mapProject) => reportErrors(() => openProject(mapProject)));
   for (const button of document.querySelectorAll("[data-action=new-map]")) {
     button.addEventListener("click", () => {
@@ -59,6 +61,7 @@ async function openProject(mapProject) {
     showView("map");
     const container = document.getElementById("map");
     currentMap = showMap(container, mapProject, readVisibleGroups(layerPanel));
+    await openPlaces(currentMap, mapProject.id);
   } else {
     await showBuild(mapProject);
   }
@@ -78,6 +81,7 @@ async function showBuild(mapProject) {
 }
 
 function closeCurrentProject() {
+  closePlaces();
   currentMap?.remove();
   currentMap = null;
   currentProject = null;
