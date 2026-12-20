@@ -29,6 +29,9 @@ class BoundingBox:
         if not -180 <= self.west < self.east <= 180:
             raise ValueError("west must be left of east, both between -180 and 180")
 
+    def contains(self, latitude: float, longitude: float) -> bool:
+        return self.south <= latitude <= self.north and self.west <= longitude <= self.east
+
 
 @dataclass(frozen=True)
 class MapProject:
