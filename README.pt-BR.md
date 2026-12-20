@@ -21,6 +21,40 @@ O Menhir é feito para Windows 11 e Linux.
 
 Um menir é uma pedra erguida por povos pré-históricos para marcar um lugar. É o marcador de mapa mais antigo e mais offline que existe.
 
+## Instalação
+
+Não precisa de permissão de administrador, e tudo fica dentro da pasta do projeto, exceto o atalho. Baixe ou clone este repositório, abra um terminal na pasta dele e rode um comando.
+
+Windows 11, no PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+Linux (Intel ou AMD, 64 bits):
+
+```bash
+bash scripts/install.sh
+```
+
+Depois, abra o Menhir pelo Menu Iniciar ou pelo menu de aplicativos. No Linux, ele abre no seu navegador.
+
+Se você mudar a pasta de lugar, rode o comando de novo.
+
+## Desinstalação
+
+Feche o aplicativo e rode o comando do seu sistema. Ele pergunta antes de apagar seus mapas e lugares.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
+```
+
+```bash
+bash scripts/uninstall.sh
+```
+
+Depois, apague a pasta do projeto.
+
 ## Desenvolvimento
 
 Você precisa do [uv](https://docs.astral.sh/uv/). Rode estes comandos no PowerShell, na raiz do projeto:
