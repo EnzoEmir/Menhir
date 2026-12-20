@@ -1,4 +1,5 @@
-from pathlib import Path
+import time
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,25 +7,35 @@ from fastapi.testclient import TestClient
 from menhir.api.app import create_app
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
-from menhir.core.models import BoundingBox, MapProject
+from menhir.core.file_download import DownloadError, NotEnoughSpaceError
+from menhir.core.models import BoundingBox, MapProject, MapStatus
+from menhir.core.osm_download import AreaNotCoveredError
+from menhir.core.tiles import MapGenerationError
+from tests.fakes import FakeMapBuild
 
-FICTIONAL_AREA = BoundingBox(south=1.0, west=10.0, north=1.5, east=10.5)
-
-
-@pytest.fixture
-def directories(tmp_path: Path) -> AppDirectories:
-    return AppDirectories(root=tmp_path)
-
-
-@pytest.fixture
-def client(directories: AppDirectories) -> TestClient:
-    return TestClient(create_app(directories), base_url="http://127.0.0.1")
+TOWN_AREA = {"south": 1.0, "west": 10.0, "north": 1.1, "east": 10.1}
+NEW_MAP = {"name": "Stonefield", "city_area": TOWN_AREA, "margin_km": 5}
 
 
 @pytest.fixture
 def map_project(directories: AppDirectories, client: TestClient) -> MapProject:
     with database.open_database(directories.database_file) as connection:
-        return database.create_map_project(connection, "Stonefield", FICTIONAL_AREA)
+        return database.create_map_project(connection, "Stonefield", BoundingBox(**TOWN_AREA))
+
+
+def create_map(client: TestClient) -> int:
+    response = client.post("/api/maps", json=NEW_MAP)
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def wait_until_build_ends(client: TestClient, map_project_id: int) -> dict[str, Any]:
+    for _ in range(200):
+        build = client.get(f"/api/maps/{map_project_id}/build").json()
+        if build["status"] != "processing":
+            return build
+        time.sleep(0.02)
+    raise AssertionError("the build never ended")
 
 
 def test_maps_are_listed_with_their_area(client: TestClient, map_project: MapProject) -> None:
@@ -32,8 +43,120 @@ def test_maps_are_listed_with_their_area(client: TestClient, map_project: MapPro
 
     assert listed_map["id"] == map_project.id
     assert listed_map["name"] == "Stonefield"
-    assert listed_map["status"] == "pending"
-    assert listed_map["bounding_box"] == {"south": 1.0, "west": 10.0, "north": 1.5, "east": 10.5}
+    assert listed_map["bounding_box"] == TOWN_AREA
+
+
+def test_new_map_covers_the_city_and_its_margin(client: TestClient) -> None:
+    created_map = client.post("/api/maps", json=NEW_MAP).json()
+
+    assert created_map["status"] == "processing"
+    assert created_map["bounding_box"]["south"] == pytest.approx(1.0 - 5 / 111.32)
+    assert created_map["bounding_box"]["east"] == pytest.approx(10.1 + 5 / 111.32, abs=1e-4)
+
+
+def test_build_reports_progress_and_then_becomes_ready(
+    client: TestClient, map_build: FakeMapBuild
+) -> None:
+    map_project_id = create_map(client)
+    time.sleep(0.1)
+
+    running_build = client.get(f"/api/maps/{map_project_id}/build").json()
+    assert running_build["status"] == "processing"
+    assert running_build["progress"] == {
+        "stage": "downloading_region",
+        "downloaded_bytes": 50_000_000,
+        "total_bytes": 200_000_000,
+    }
+
+    map_build.finish()
+    assert wait_until_build_ends(client, map_project_id)["status"] == "ready"
+    assert client.get(f"/api/maps/{map_project_id}/map.pmtiles").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_failure"),
+    [
+        (DownloadError(), "download_failed"),
+        (AreaNotCoveredError(), "area_not_covered"),
+        (NotEnoughSpaceError(), "disk_full"),
+        (OSError(28, "No space left on device"), "disk_full"),
+        (MapGenerationError(), "drawing_failed"),
+        (RuntimeError(), "unexpected"),
+    ],
+)
+def test_failed_build_gives_the_reason(
+    client: TestClient, map_build: FakeMapBuild, error: Exception, expected_failure: str
+) -> None:
+    map_project_id = create_map(client)
+    map_build.fail(error)
+
+    failed_build = wait_until_build_ends(client, map_project_id)
+
+    assert failed_build["status"] == "failed"
+    assert failed_build["failure"] == expected_failure
+
+
+def test_failed_build_can_be_retried(client: TestClient, map_build: FakeMapBuild) -> None:
+    map_project_id = create_map(client)
+    map_build.fail(DownloadError())
+    wait_until_build_ends(client, map_project_id)
+    map_build.wait_again()
+
+    assert client.post(f"/api/maps/{map_project_id}/build").status_code == 202
+
+    map_build.finish()
+    assert wait_until_build_ends(client, map_project_id)["status"] == "ready"
+
+
+def test_only_one_map_is_built_at_a_time(client: TestClient) -> None:
+    create_map(client)
+
+    second_response = client.post("/api/maps", json=NEW_MAP)
+
+    assert second_response.status_code == 409
+    assert second_response.json()["detail"] == "another_map_is_being_built"
+    assert len(client.get("/api/maps").json()) == 1
+
+
+def test_deleting_a_map_cancels_its_build_and_removes_its_files(
+    client: TestClient, directories: AppDirectories, map_build: FakeMapBuild
+) -> None:
+    cancelled_map_id = create_map(client)
+    assert client.delete(f"/api/maps/{cancelled_map_id}").status_code == 204
+
+    map_build.finish()
+    finished_map_id = create_map(client)
+    wait_until_build_ends(client, finished_map_id)
+    assert client.delete(f"/api/maps/{finished_map_id}").status_code == 204
+
+    assert client.get("/api/maps").json() == []
+    assert not directories.map_directory(finished_map_id).exists()
+
+
+def test_map_left_unfinished_by_a_closed_app_can_be_retried(
+    client: TestClient, directories: AppDirectories, map_project: MapProject
+) -> None:
+    with database.open_database(directories.database_file) as connection:
+        database.update_map_project_status(connection, map_project.id, MapStatus.PROCESSING)
+
+    with TestClient(create_app(directories), base_url="http://127.0.0.1") as reopened_app:
+        build = reopened_app.get(f"/api/maps/{map_project.id}/build").json()
+
+    assert build == {"status": "failed", "progress": None, "failure": "interrupted"}
+
+
+@pytest.mark.parametrize(
+    "invalid_change",
+    [
+        {"name": "   "},
+        {"margin_km": -1},
+        {"city_area": {"south": 2, "west": 10, "north": 1, "east": 11}},
+        {"city_area": {"south": 1, "west": 10, "north": 5, "east": 14}},
+    ],
+)
+def test_invalid_map_is_refused(client: TestClient, invalid_change: dict[str, Any]) -> None:
+    assert client.post("/api/maps", json={**NEW_MAP, **invalid_change}).status_code == 422
+    assert client.get("/api/maps").json() == []
 
 
 def test_tiles_are_read_in_pieces(
@@ -49,6 +172,8 @@ def test_tiles_are_read_in_pieces(
     assert piece.content == b"234"
 
 
-def test_map_without_tiles_is_not_found(client: TestClient, map_project: MapProject) -> None:
+def test_unknown_map_is_not_found(client: TestClient, map_project: MapProject) -> None:
     assert client.get(f"/api/maps/{map_project.id}/map.pmtiles").status_code == 404
-    assert client.get("/api/maps/999/map.pmtiles").status_code == 404
+    assert client.get("/api/maps/999/build").status_code == 404
+    assert client.post("/api/maps/999/build").status_code == 404
+    assert client.delete("/api/maps/999").status_code == 404

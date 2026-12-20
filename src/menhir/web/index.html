@@ -7,26 +7,107 @@
     <link rel="icon" href="/static/icons/menhir.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/static/vendor/maplibre-gl-6.23.0/maplibre-gl.css">
     <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="stylesheet" href="/static/css/panels.css">
     <script src="/static/vendor/pmtiles-4.5.0/pmtiles.js" defer></script>
     <script type="module" src="/static/js/app.js"></script>
   </head>
   <body>
-    <main id="map"></main>
-    <h1 id="map-name" class="name-plate" hidden></h1>
+    <h1 class="name-plate">
+      <button type="button" id="map-name" popovertarget="maps-menu"></button>
+    </h1>
+    <div id="maps-menu" class="maps-menu" popover>
+      <ul id="maps-list"></ul>
+      <button type="button" class="primary" data-action="new-map" data-message="maps.new"></button>
+    </div>
+
+    <main>
+      <div id="map" hidden></div>
+
+      <section id="welcome" class="message-card" hidden>
+        <h2 data-message="maps.none.title"></h2>
+        <p data-message="maps.none.text"></p>
+        <button type="button" class="primary" data-action="new-map" data-message="maps.new"></button>
+      </section>
+
+      <section id="build" class="message-card" hidden>
+        <h2 data-message="build.title"></h2>
+        <ol class="stages">
+          <li data-stage="installing_tools" data-message="build.stage.installing_tools"></li>
+          <li data-stage="downloading_region" data-message="build.stage.downloading_region"></li>
+          <li data-stage="clipping_area" data-message="build.stage.clipping_area"></li>
+          <li data-stage="drawing_map" data-message="build.stage.drawing_map"></li>
+        </ol>
+        <progress id="build-progress"></progress>
+        <p id="build-progress-text" class="progress-text"></p>
+        <p data-message="build.hint"></p>
+        <button type="button" id="cancel-build" data-message="build.cancel"></button>
+      </section>
+
+      <section id="build-failure" class="message-card" hidden>
+        <h2 data-message="build.failed.title"></h2>
+        <p id="build-failure-reason" role="alert"></p>
+        <div class="buttons">
+          <button type="button" class="primary" id="retry-build" data-message="build.retry"></button>
+          <button type="button" id="delete-failed-map" data-message="delete_map.confirm"></button>
+        </div>
+      </section>
+    </main>
+
     <details id="layer-panel" class="layer-panel" hidden>
-      <summary>Layers</summary>
+      <summary data-message="layers.title"></summary>
       <fieldset>
-        <legend>Show on the map</legend>
-        <label><input type="checkbox" name="layer-group" value="streets" checked> Streets</label>
-        <label><input type="checkbox" name="layer-group" value="names" checked> Names</label>
-        <label><input type="checkbox" name="layer-group" value="water" checked> Rivers and lakes</label>
-        <label><input type="checkbox" name="layer-group" value="green" checked> Green areas</label>
-        <label><input type="checkbox" name="layer-group" value="metro" checked> Metro</label>
-        <label><input type="checkbox" name="layer-group" value="boundaries"> Boundaries</label>
+        <legend data-message="layers.legend"></legend>
+        <label><input type="checkbox" name="layer-group" value="streets" checked> <span data-message="layers.streets"></span></label>
+        <label><input type="checkbox" name="layer-group" value="names" checked> <span data-message="layers.names"></span></label>
+        <label><input type="checkbox" name="layer-group" value="water" checked> <span data-message="layers.water"></span></label>
+        <label><input type="checkbox" name="layer-group" value="green" checked> <span data-message="layers.green"></span></label>
+        <label><input type="checkbox" name="layer-group" value="metro" checked> <span data-message="layers.metro"></span></label>
+        <label><input type="checkbox" name="layer-group" value="boundaries"> <span data-message="layers.boundaries"></span></label>
       </fieldset>
     </details>
-    <p id="notice" class="notice" role="status" hidden></p>
-    <template id="no-map-message">No map yet. Create one to see it here.</template>
-    <template id="load-error-message">The map could not be opened. Close Menhir and open it again.</template>
+
+    <dialog id="new-map-dialog" aria-labelledby="new-map-title">
+      <h2 id="new-map-title" data-message="new_map.title"></h2>
+      <form id="city-search">
+        <label for="city-name" data-message="new_map.city"></label>
+        <div class="search-row">
+          <input id="city-name" type="search" required maxlength="100" autocomplete="off">
+          <button type="submit" data-message="new_map.search"></button>
+        </div>
+      </form>
+      <p id="new-map-notice" role="status"></p>
+      <form id="new-map-form" hidden>
+        <fieldset>
+          <legend data-message="new_map.results"></legend>
+          <div id="city-results" class="city-results"></div>
+        </fieldset>
+        <div class="field">
+          <label for="margin" data-message="new_map.margin"></label>
+          <input id="margin" type="range" min="0" max="50" step="1" value="5">
+          <output id="margin-value" for="margin"></output>
+        </div>
+        <div class="field">
+          <label for="new-map-name" data-message="new_map.name"></label>
+          <input id="new-map-name" type="text" required maxlength="80" autocomplete="off">
+        </div>
+        <p id="total-size"></p>
+        <p class="credit" data-message="new_map.credit"></p>
+      </form>
+      <div class="buttons">
+        <button type="submit" form="new-map-form" id="create-map" class="primary" data-message="new_map.create" disabled></button>
+        <button type="button" id="close-new-map" data-message="dialog.back"></button>
+      </div>
+    </dialog>
+
+    <dialog id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <form method="dialog" class="buttons">
+        <button value="confirm" class="danger" id="confirm-button"></button>
+        <button value="cancel" data-message="dialog.back" autofocus></button>
+      </form>
+    </dialog>
+
+    <p id="notice" class="notice" role="alert" hidden></p>
   </body>
 </html>

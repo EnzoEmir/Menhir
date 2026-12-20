@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx2
 import pytest
 import uvicorn
 from fastapi import FastAPI
@@ -14,7 +15,9 @@ from fastapi import FastAPI
 from menhir.api.app import LOCAL_HOST, create_app
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
+from menhir.core.http_client import create_http_client
 from menhir.core.models import MapStatus
+from tests.fakes import FakeMapBuild, answer_city_search
 from tests.fixtures.build_fictional_map import TILES_FILE, TOWN_AREA
 
 # Must be set before Playwright starts: keeps its browser inside the project folder.
@@ -51,9 +54,18 @@ def serve(app: FastAPI) -> Iterator[str]:
 
 
 @pytest.fixture
-def running_app(tmp_path: Path) -> Iterator[RunningApp]:
+def map_build(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeMapBuild]:
+    fake_build = FakeMapBuild()
+    fake_build.replace_real_one(monkeypatch)
+    yield fake_build
+    fake_build.finish()
+
+
+@pytest.fixture
+def running_app(tmp_path: Path, map_build: FakeMapBuild) -> Iterator[RunningApp]:
     directories = AppDirectories(root=tmp_path)
-    with serve(create_app(directories)) as address:
+    http_client = create_http_client(httpx2.MockTransport(answer_city_search))
+    with serve(create_app(directories, http_client=http_client)) as address:
         yield RunningApp(address, directories)
 
 

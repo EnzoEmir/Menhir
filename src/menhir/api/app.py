@@ -1,17 +1,26 @@
 import mimetypes
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx2
 from fastapi import FastAPI, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from menhir.api.cities import create_cities_router
+from menhir.api.map_builder import MapBuilder
 from menhir.api.maps import create_maps_router
 from menhir.api.open_pages import OpenPages, create_open_pages_router
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
+from menhir.core.geocoding import CityGeocoder
+from menhir.core.http_client import create_http_client
 
-WEB_DIRECTORY = Path(__file__).parent.parent / "web"
+PACKAGE_DIRECTORY = Path(__file__).parent.parent
+WEB_DIRECTORY = PACKAGE_DIRECTORY / "web"
+TRANSLATIONS_DIRECTORY = PACKAGE_DIRECTORY / "i18n"
 LOCAL_HOST = "127.0.0.1"
 
 SECURITY_HEADERS = {
@@ -26,11 +35,25 @@ SECURITY_HEADERS = {
 }
 
 
-def create_app(directories: AppDirectories, open_pages: OpenPages | None = None) -> FastAPI:
+def create_app(
+    directories: AppDirectories,
+    open_pages: OpenPages | None = None,
+    http_client: httpx2.Client | None = None,
+) -> FastAPI:
     _register_script_types()
     _prepare_database(directories)
+    http_client = http_client or create_http_client()
+    map_builder = MapBuilder(directories, http_client)
+
+    @asynccontextmanager
+    async def close_when_app_stops(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        await run_in_threadpool(map_builder.close)
+        http_client.close()
+
     app = FastAPI(
         title="Menhir",
+        lifespan=close_when_app_stops,
         # The built-in documentation pages load scripts from a CDN.
         docs_url=None,
         redoc_url=None,
@@ -40,9 +63,12 @@ def create_app(directories: AppDirectories, open_pages: OpenPages | None = None)
     )
     # Stops other websites from reaching the app through a domain that points to 127.0.0.1.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[LOCAL_HOST])
+    app.middleware("http")(_refuse_requests_from_other_sites)
     app.middleware("http")(_add_security_headers)
-    app.include_router(create_maps_router(directories))
+    app.include_router(create_cities_router(CityGeocoder(http_client)))
+    app.include_router(create_maps_router(directories, map_builder))
     app.include_router(create_open_pages_router(open_pages))
+    app.mount("/i18n", StaticFiles(directory=TRANSLATIONS_DIRECTORY))
     app.mount("/", StaticFiles(directory=WEB_DIRECTORY, html=True))
     return app
 
@@ -56,8 +82,17 @@ def _register_script_types() -> None:
 
 def _prepare_database(directories: AppDirectories) -> None:
     # Creates or upgrades the database now, so that simultaneous requests do not race to do it.
-    with database.open_database(directories.database_file):
-        pass
+    with database.open_database(directories.database_file) as connection:
+        database.fail_unfinished_map_projects(connection)
+
+
+async def _refuse_requests_from_other_sites(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    # Browsers add this header, which tells whether another website sent the request.
+    if request.headers.get("Sec-Fetch-Site", "none") not in ("same-origin", "none"):
+        return Response(status_code=403)
+    return await call_next(request)
 
 
 async def _add_security_headers(

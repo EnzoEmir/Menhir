@@ -20,8 +20,8 @@ def test_map_is_drawn_without_any_remote_request(page: Page, running_app: Runnin
     page.goto(running_app.address)
 
     expect(page.get_by_role("heading", name="Stonefield")).to_be_visible()
-    expect(page.get_by_text("© OpenStreetMap contributors")).to_be_visible()
-    expect(page.get_by_text("© OpenMapTiles")).to_be_visible()
+    expect(page.get_by_role("link", name="© OpenStreetMap contributors")).to_be_visible()
+    expect(page.get_by_role("link", name="© OpenMapTiles")).to_be_visible()
     page.wait_for_load_state("networkidle")
     assert problems == []
     assert any(address.endswith("/map.pmtiles") for address in requested_addresses)
@@ -29,7 +29,8 @@ def test_map_is_drawn_without_any_remote_request(page: Page, running_app: Runnin
     assert [url for url in requested_addresses if not url.startswith(local_schemes)] == []
 
 
-def test_missing_map_is_explained(page: Page, running_app: RunningApp) -> None:
+def test_first_visit_invites_to_create_a_map(page: Page, running_app: RunningApp) -> None:
     page.goto(running_app.address)
 
-    expect(page.get_by_role("status")).to_have_text("No map yet. Create one to see it here.")
+    expect(page.get_by_role("heading", name="Create your first map")).to_be_visible()
+    expect(page.get_by_role("button", name="New map")).to_be_visible()

@@ -4,13 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from menhir.api import server
-from menhir.api.app import create_app
 from menhir.core.app_directories import AppDirectories
-
-
-@pytest.fixture
-def client(tmp_path: Path) -> TestClient:
-    return TestClient(create_app(AppDirectories(root=tmp_path)), base_url="http://127.0.0.1")
 
 
 def test_interface_is_served(client: TestClient) -> None:
@@ -45,6 +39,13 @@ def test_requests_through_other_domains_are_refused(client: TestClient) -> None:
     response = client.get("/", headers={"Host": "attacker.example"})
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize("sending_site", ["cross-site", "same-site"])
+def test_requests_from_other_websites_are_refused(client: TestClient, sending_site: str) -> None:
+    response = client.delete("/api/maps/1", headers={"Sec-Fetch-Site": sending_site})
+
+    assert response.status_code == 403
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/../api/app.py"])

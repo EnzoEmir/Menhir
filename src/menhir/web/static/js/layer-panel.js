@@ -1,5 +1,4 @@
 export function connectLayerPanel(panel, onChange) {
-  panel.hidden = false;
   panel.addEventListener("change", () => onChange(readVisibleGroups(panel)));
 }
 

@@ -31,6 +31,11 @@
   --sign-white: #ffffff;
   --panel: #fbfcfa;
   --panel-edge: #a9b0aa;
+  --field-edge: #737c76;
+  --sign-green-dark: #14432f;
+  --road-yellow: #eda824;
+  --danger: #a3302a;
+  --danger-dark: #7f231e;
 }
 
 html,
@@ -43,6 +48,92 @@ body {
   background: var(--stone);
   color: var(--ink);
   font-family: "Overpass", system-ui, sans-serif;
+  accent-color: var(--sign-green);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sign-green);
+  outline-offset: 2px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  padding: 0.6rem 1rem 0.45rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--stone);
+}
+
+button.primary {
+  border-color: var(--sign-green);
+  background: var(--sign-green);
+  color: var(--sign-white);
+}
+
+button.primary:hover {
+  background: var(--sign-green-dark);
+}
+
+button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--sign-white);
+}
+
+button.danger:hover {
+  background: var(--danger-dark);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+input[type="search"],
+input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem 0.45rem;
+  border: 1px solid var(--field-edge);
+  border-radius: 6px;
+  background: var(--sign-white);
+  color: inherit;
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 0.2rem 0;
 }
 
 #map {
@@ -53,87 +144,57 @@ body {
 
 .name-plate {
   position: absolute;
+  z-index: 1;
   top: 12px;
   left: 12px;
   max-width: min(60vw, 28rem);
   margin: 0;
+  font-size: 1.25rem;
+}
+
+.name-plate button {
   padding: 0.5rem 0.85rem 0.35rem;
   border: 2px solid var(--sign-white);
   border-radius: 7px;
   outline: 3px solid var(--sign-green);
+  outline-offset: 0;
   background: var(--sign-green);
   color: var(--sign-white);
-  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.layer-panel {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  max-height: calc(100% - 9rem);
-  overflow-y: auto;
-  border-radius: 7px;
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--panel-edge);
+.name-plate button::after {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0 0.1em 0.2em 0.6em;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
 }
 
-.layer-panel summary {
-  padding: 0.6rem 0.9rem 0.45rem;
-  font-weight: 700;
-  cursor: pointer;
+.name-plate button:hover {
+  background: var(--sign-green-dark);
 }
 
-.layer-panel fieldset {
-  display: grid;
-  margin: 0;
-  padding: 0 0.4rem 0.5rem;
-  border: 0;
-}
-
-.layer-panel legend {
-  padding: 0 0.5rem 0.25rem;
-}
-
-.layer-panel label {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  padding: 0.4rem 0.5rem 0.3rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.layer-panel label:hover {
-  background: var(--stone);
-}
-
-.layer-panel input {
-  width: 1.1rem;
-  height: 1.1rem;
-  margin: 0 0 0.15rem;
-  accent-color: var(--sign-green);
-}
-
-:focus-visible {
-  outline: 3px solid var(--sign-green);
-  outline-offset: 2px;
+.name-plate button:focus-visible {
+  outline-color: var(--road-yellow);
 }
 
 .notice {
   position: absolute;
-  top: 50%;
+  bottom: 3rem;
   left: 50%;
-  width: min(80vw, 26rem);
+  box-sizing: border-box;
+  width: min(90vw, 32rem);
   margin: 0;
-  transform: translate(-50%, -50%);
-  font-size: 1.25rem;
-  line-height: 1.5;
-  text-align: center;
-}
-
-[hidden] {
-  display: none;
+  padding: 0.8rem 1rem 0.65rem;
+  border-radius: 7px;
+  background: var(--danger);
+  color: var(--sign-white);
+  line-height: 1.4;
+  transform: translateX(-50%);
 }

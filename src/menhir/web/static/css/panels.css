@@ -1,0 +1,255 @@
+.maps-menu {
+  inset: 72px auto auto 12px;
+  box-sizing: border-box;
+  width: min(80vw, 20rem);
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: 7px;
+  background: var(--panel);
+  color: inherit;
+}
+
+.maps-menu ul {
+  max-height: 50vh;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.maps-menu li {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.maps-menu li button {
+  border-color: transparent;
+  background: none;
+}
+
+.maps-menu li button:hover {
+  background: var(--stone);
+}
+
+.open-map {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.open-map[aria-current] {
+  color: var(--sign-green);
+  font-weight: 800;
+}
+
+.open-map small {
+  display: block;
+  font-weight: 400;
+}
+
+.delete-map {
+  position: relative;
+  width: 2.6rem;
+}
+
+.delete-map::before,
+.delete-map::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(50% - 0.45rem);
+  width: 0.9rem;
+  height: 2px;
+  background: currentcolor;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.delete-map::after {
+  transform: rotate(-45deg);
+}
+
+.layer-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  max-height: calc(100% - 9rem);
+  overflow-y: auto;
+  border-radius: 7px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--panel-edge);
+}
+
+.layer-panel summary {
+  padding: 0.6rem 0.9rem 0.45rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.layer-panel fieldset {
+  display: grid;
+  padding: 0 0.4rem 0.5rem;
+}
+
+.layer-panel legend {
+  padding: 0 0.5rem 0.25rem;
+}
+
+.layer-panel label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem 0.5rem 0.3rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.layer-panel label:hover {
+  background: var(--stone);
+}
+
+.layer-panel input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0 0 0.15rem;
+}
+
+.message-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(90vw, 30rem);
+  line-height: 1.5;
+  transform: translate(-50%, -50%);
+}
+
+.message-card h2,
+dialog h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.stages {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.stages li {
+  position: relative;
+  padding: 0.3rem 0 0.3rem 2.25rem;
+}
+
+/* Milestones along a road: a stone for each stage, joined by the way between them. */
+.stages li::before {
+  position: absolute;
+  z-index: 1;
+  top: 0.6rem;
+  left: 0.4rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--panel-edge);
+  border-radius: 50%;
+  background: var(--stone);
+  content: "";
+}
+
+.stages li:not(:last-child)::after {
+  position: absolute;
+  top: 1.2rem;
+  left: calc(0.75rem + 1px);
+  width: 2px;
+  height: 100%;
+  background: var(--panel-edge);
+  content: "";
+}
+
+.stages li[data-state="done"]::before {
+  border-color: var(--sign-green);
+  background: var(--sign-green);
+}
+
+.stages li[data-state="done"]::after {
+  background: var(--sign-green);
+}
+
+.stages li[data-state="current"] {
+  font-weight: 700;
+}
+
+.stages li[data-state="current"]::before {
+  border-color: var(--sign-green);
+  background: var(--road-yellow);
+}
+
+progress {
+  width: 100%;
+  height: 0.7rem;
+}
+
+.progress-text {
+  min-height: 1.5em;
+  margin: 0.25rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog {
+  box-sizing: border-box;
+  width: min(92vw, 34rem);
+  max-height: 90vh;
+  padding: 1.5rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  background: var(--panel);
+  color: inherit;
+  line-height: 1.45;
+}
+
+dialog::backdrop {
+  background: rgb(39 49 46 / 55%);
+}
+
+dialog legend,
+dialog label[for] {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 700;
+}
+
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.field {
+  margin: 1rem 0;
+}
+
+.city-results {
+  display: grid;
+}
+
+.city-results label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.7rem;
+  align-items: baseline;
+  padding: 0.45rem 0.5rem 0.35rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.city-results label:hover {
+  background: var(--stone);
+}
+
+.city-results small {
+  grid-column: 2;
+}
+
+.credit {
+  font-size: 0.85rem;
+}

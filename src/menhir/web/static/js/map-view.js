@@ -30,6 +30,11 @@ export function showMap(container, mapProject, visibleGroups) {
 }
 
 export function setVisibleGroups(map, visibleGroups) {
+  // The style can only be changed after it loads.
+  if (!map.isStyleLoaded()) {
+    map.once("idle", () => setVisibleGroups(map, visibleGroups));
+    return;
+  }
   for (const layer of map.getStyle().layers) {
     const visibility = belongsToVisibleGroups(layer, visibleGroups) ? "visible" : "none";
     map.setLayoutProperty(layer.id, "visibility", visibility);

@@ -1,43 +1,141 @@
+import { deleteMap, listMaps, retryBuild } from "./api.js";
+import { followBuild } from "./build-view.js";
+import { confirmAction } from "./confirm-dialog.js";
 import { connectLayerPanel, readVisibleGroups } from "./layer-panel.js";
 import { setVisibleGroups, showMap } from "./map-view.js";
+import { showMapsMenu } from "./maps-menu.js";
+import { loadMessages, message } from "./messages.js";
+import { connectNewMapDialog, openNewMapDialog } from "./new-map-dialog.js";
 
-async function openFirstReadyMap() {
-  const response = await fetch("/api/maps");
-  if (!response.ok) {
-    throw new Error(`the map list answered ${response.status}`);
+const VIEW_IDS = ["map", "welcome", "build", "build-failure"];
+const layerPanel = document.getElementById("layer-panel");
+
+let currentProject = null;
+let currentMap = null;
+
+async function start() {
+  await loadMessages("en");
+  connectLayerPanel(layerPanel, (visibleGroups) => setVisibleGroups(currentMap, visibleGroups));
+  connectNewMapDialog((mapProject) => reportErrors(() => openProject(mapProject)));
+  for (const button of document.querySelectorAll("[data-action=new-map]")) {
+    button.addEventListener("click", () => {
+      document.getElementById("maps-menu").hidePopover();
+      openNewMapDialog();
+    });
   }
-  const mapProjects = await response.json();
-  const readyMap = mapProjects.find((mapProject) => mapProject.status === "ready");
-  if (!readyMap) {
-    showNotice("no-map-message");
+  onClick("cancel-build", () => removeAfterConfirmation(currentProject, "cancel_build"));
+  onClick("delete-failed-map", () => removeAfterConfirmation(currentProject, "delete_map"));
+  onClick("retry-build", async () => {
+    await retryBuild(currentProject.id);
+    await openProject(currentProject);
+  });
+  await reportErrors(openSomeProject);
+}
+
+async function openSomeProject() {
+  const mapProjects = await listMaps();
+  const projectToOpen = mapProjects.find(({ status }) => status === "ready") ?? mapProjects[0];
+  if (projectToOpen) {
+    await openProject(projectToOpen);
     return;
   }
-  showMapName(readyMap.name);
-  const layerPanel = document.getElementById("layer-panel");
-  const container = document.getElementById("map");
-  const map = showMap(container, readyMap, readVisibleGroups(layerPanel));
-  map.once("load", () => {
-    connectLayerPanel(layerPanel, (visibleGroups) => setVisibleGroups(map, visibleGroups));
+  closeCurrentProject();
+  await refreshMapsMenu();
+  document.getElementById("map-name").textContent = message("maps.open");
+  showView("welcome");
+}
+
+async function openProject(mapProject) {
+  closeCurrentProject();
+  currentProject = mapProject;
+  document.getElementById("map-name").textContent = mapProject.name;
+  document.title = `${mapProject.name} - Menhir`;
+  const mapProjects = await refreshMapsMenu();
+  const { status } = mapProjects.find(({ id }) => id === mapProject.id) ?? mapProject;
+  if (currentProject !== mapProject) {
+    return;
+  }
+  if (status === "ready") {
+    showView("map");
+    const container = document.getElementById("map");
+    currentMap = showMap(container, mapProject, readVisibleGroups(layerPanel));
+  } else {
+    await showBuild(mapProject);
+  }
+}
+
+async function showBuild(mapProject) {
+  showView("build");
+  const build = await followBuild(mapProject.id, () => currentProject === mapProject);
+  if (build?.status === "ready") {
+    await openProject(mapProject);
+  } else if (build?.status === "failed") {
+    const reason = message(`build.failure.${build.failure}`);
+    document.getElementById("build-failure-reason").textContent = reason;
+    showView("build-failure");
+    await refreshMapsMenu();
+  }
+}
+
+function closeCurrentProject() {
+  currentMap?.remove();
+  currentMap = null;
+  currentProject = null;
+  document.title = "Menhir";
+}
+
+async function refreshMapsMenu() {
+  const mapProjects = await listMaps();
+  showMapsMenu(mapProjects, currentProject?.id, {
+    onOpen: (mapProject) => reportErrors(() => openProject(mapProject)),
+    onDelete: (mapProject) => {
+      reportErrors(() => removeAfterConfirmation(mapProject, "delete_map"));
+    },
   });
+  return mapProjects;
 }
 
-function showMapName(name) {
-  const namePlate = document.getElementById("map-name");
-  namePlate.textContent = name;
-  namePlate.hidden = false;
-  document.title = `${name} - Menhir`;
+async function removeAfterConfirmation(mapProject, messageGroup) {
+  const isConfirmed = await confirmAction({
+    title: message(`${messageGroup}.title`, { name: mapProject.name }),
+    text: message(`${messageGroup}.text`),
+    confirmLabel: message(`${messageGroup}.confirm`),
+  });
+  if (!isConfirmed) {
+    return;
+  }
+  const isOpen = mapProject.id === currentProject?.id;
+  if (isOpen) {
+    closeCurrentProject();
+  }
+  await deleteMap(mapProject.id);
+  await (isOpen ? openSomeProject() : refreshMapsMenu());
 }
 
-function showNotice(messageId) {
+function showView(viewId) {
+  for (const id of VIEW_IDS) {
+    document.getElementById(id).hidden = id !== viewId;
+  }
+  layerPanel.hidden = viewId !== "map";
+}
+
+function onClick(id, action) {
+  document.getElementById(id).addEventListener("click", () => reportErrors(action));
+}
+
+async function reportErrors(action) {
   const notice = document.getElementById("notice");
-  notice.textContent = document.getElementById(messageId).content.textContent;
-  notice.hidden = false;
+  notice.hidden = true;
+  try {
+    await action();
+  } catch (error) {
+    console.error(error);
+    notice.textContent = message(error.messageKey ?? "error.unexpected");
+    notice.hidden = false;
+  }
 }
 
 // Lets the app know that this page is open. See open_pages.py.
 new EventSource("/api/open-page");
 
-openFirstReadyMap().catch((error) => {
-  console.error(error);
-  showNotice("load-error-message");
-});
+start();
