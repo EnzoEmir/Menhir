@@ -12,6 +12,18 @@
   <body>
     <main id="map"></main>
     <h1 id="map-name" class="name-plate" hidden></h1>
+    <details id="layer-panel" class="layer-panel" hidden>
+      <summary>Layers</summary>
+      <fieldset>
+        <legend>Show on the map</legend>
+        <label><input type="checkbox" name="layer-group" value="streets" checked> Streets</label>
+        <label><input type="checkbox" name="layer-group" value="names" checked> Names</label>
+        <label><input type="checkbox" name="layer-group" value="water" checked> Rivers and lakes</label>
+        <label><input type="checkbox" name="layer-group" value="green" checked> Green areas</label>
+        <label><input type="checkbox" name="layer-group" value="metro" checked> Metro</label>
+        <label><input type="checkbox" name="layer-group" value="boundaries"> Boundaries</label>
+      </fieldset>
+    </details>
     <p id="notice" class="notice" role="status" hidden></p>
     <template id="no-map-message">No map yet. Create one to see it here.</template>
     <template id="load-error-message">The map could not be opened. Close Menhir and open it again.</template>

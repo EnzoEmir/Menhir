@@ -1,4 +1,5 @@
-import { showMap } from "./map-view.js";
+import { connectLayerPanel, readVisibleGroups } from "./layer-panel.js";
+import { setVisibleGroups, showMap } from "./map-view.js";
 
 async function openFirstReadyMap() {
   const response = await fetch("/api/maps");
@@ -12,7 +13,12 @@ async function openFirstReadyMap() {
     return;
   }
   showMapName(readyMap.name);
-  showMap(document.getElementById("map"), readyMap);
+  const layerPanel = document.getElementById("layer-panel");
+  const container = document.getElementById("map");
+  const map = showMap(container, readyMap, readVisibleGroups(layerPanel));
+  map.once("load", () => {
+    connectLayerPanel(layerPanel, (visibleGroups) => setVisibleGroups(map, visibleGroups));
+  });
 }
 
 function showMapName(name) {

@@ -29,7 +29,10 @@ const RAMP_WIDTH_RATIO = 0.55;
 const TUNNEL_OPACITY = 0.45;
 
 const IS_RAMP = ["==", ["get", "ramp"], 1];
+const IS_METRO = ["==", ["get", "subclass"], "subway"];
 const IS_TUNNEL = ["==", ["get", "brunnel"], "tunnel"];
+
+const ALONG_LINE = { "symbol-placement": "line", "symbol-spacing": 300 };
 
 const FONTS = {
   regular: ["Overpass"],
@@ -69,26 +72,53 @@ const ROAD_CLASSES = [
   },
 ];
 
-export function createMapStyle(tilesUrl) {
+// A layer can belong to more than one group, and is only visible when all of them are on.
+export function belongsToVisibleGroups(layer, visibleGroups) {
+  const groups = layer.metadata?.groups ?? [];
+  return groups.every((group) => visibleGroups.has(group));
+}
+
+export function createMapStyle(tilesUrl, visibleGroups) {
   return {
     version: 8,
     sources: {
       city: { type: "vector", url: `pmtiles://${tilesUrl}`, attribution: ATTRIBUTION },
     },
-    layers: [
-      { id: "land", type: "background", paint: { "background-color": COLORS.land } },
-      ...areaLayers(),
-      ...waterLayers(),
-      buildingLayer(),
+    layers: createLayers().map((layer) => ({
+      ...layer,
+      layout: {
+        ...layer.layout,
+        visibility: belongsToVisibleGroups(layer, visibleGroups) ? "visible" : "none",
+      },
+    })),
+  };
+}
+
+function createLayers() {
+  return [
+    { id: "land", type: "background", paint: { "background-color": COLORS.land } },
+    builtUpAreaLayer(),
+    ...inGroups(["green"], greenAreaLayers()),
+    ...inGroups(["water"], waterLayers()),
+    buildingLayer(),
+    ...inGroups(["streets"], [
       pathLayer(),
       ...ROAD_CLASSES.map(roadTunnelLayer),
       ...ROAD_CLASSES.map(roadEdgeLayer),
       ...ROAD_CLASSES.map(roadFillLayer),
-      ...railLayers(),
-      boundaryLayer(),
-      ...nameLayers(),
-    ],
-  };
+      railwayLayer(),
+    ]),
+    ...inGroups(["boundaries"], [boundaryLayer()]),
+    ...inGroups(["metro"], metroLayers()),
+    ...inGroups(["names", "water"], waterNameLayers()),
+    ...inGroups(["names", "streets"], streetNameLayers()),
+    ...inGroups(["names", "metro"], [metroStationNameLayer()]),
+    ...inGroups(["names"], placeNameLayers()),
+  ];
+}
+
+function inGroups(groups, layers) {
+  return layers.map((layer) => ({ ...layer, metadata: { groups } }));
 }
 
 function cityLayer(id, type, sourceLayer, properties) {
@@ -104,12 +134,15 @@ function widthByZoom(widths) {
   return ["interpolate", ["exponential", 1.5], ["zoom"], ...stops];
 }
 
-function areaLayers() {
+function builtUpAreaLayer() {
+  return cityLayer("built-up-area", "fill", "landuse", {
+    filter: hasClass("residential", "commercial", "industrial", "retail"),
+    paint: { "fill-color": COLORS.builtUpArea },
+  });
+}
+
+function greenAreaLayers() {
   return [
-    cityLayer("built-up-area", "fill", "landuse", {
-      filter: hasClass("residential", "commercial", "industrial", "retail"),
-      paint: { "fill-color": COLORS.builtUpArea },
-    }),
     cityLayer("grass", "fill", "landcover", {
       filter: hasClass("grass", "farmland", "wetland"),
       paint: { "fill-color": COLORS.grass },
@@ -196,22 +229,33 @@ function roadFillLayer(road) {
   return roadLayer(road, `road-${road.name}`, ["!", IS_TUNNEL], { "line-color": color });
 }
 
-function railLayers() {
-  const isMetro = ["==", ["get", "subclass"], "subway"];
+function railwayLayer() {
+  return cityLayer("railway", "line", "transportation", {
+    filter: ["all", hasClass("rail", "transit"), ["!", IS_METRO]],
+    paint: {
+      "line-color": COLORS.railway,
+      "line-width": widthByZoom({ 10: 0.8, 14: 1.6, 18: 4 }),
+      "line-dasharray": [4, 2],
+    },
+  });
+}
+
+function metroLayers() {
   return [
-    cityLayer("railway", "line", "transportation", {
-      filter: ["all", hasClass("rail", "transit"), ["!", isMetro]],
-      paint: {
-        "line-color": COLORS.railway,
-        "line-width": widthByZoom({ 10: 0.8, 14: 1.6, 18: 4 }),
-        "line-dasharray": [4, 2],
-      },
-    }),
-    cityLayer("metro", "line", "transportation", {
-      filter: ["all", hasClass("rail", "transit"), isMetro],
+    cityLayer("metro-line", "line", "transportation", {
+      filter: ["all", hasClass("rail", "transit"), IS_METRO],
       paint: {
         "line-color": COLORS.metro,
         "line-width": widthByZoom({ 10: 1.5, 14: 2.5, 18: 5 }),
+      },
+    }),
+    cityLayer("metro-station", "circle", "poi", {
+      filter: ["all", hasClass("railway"), IS_METRO],
+      paint: {
+        "circle-color": COLORS.textHalo,
+        "circle-stroke-color": COLORS.metro,
+        "circle-radius": widthByZoom({ 12: 2.5, 16: 6 }),
+        "circle-stroke-width": widthByZoom({ 12: 1.8, 16: 3.5 }),
       },
     }),
   ];
@@ -246,8 +290,7 @@ function nameLayer(id, sourceLayer, { font, size, color = COLORS.text, layout, .
   });
 }
 
-function nameLayers() {
-  const alongLine = { "symbol-placement": "line", "symbol-spacing": 300 };
+function waterNameLayers() {
   return [
     nameLayer("water-name", "water_name", {
       font: FONTS.italic,
@@ -259,22 +302,43 @@ function nameLayers() {
       font: FONTS.italic,
       size: 12,
       color: COLORS.waterName,
-      layout: alongLine,
+      layout: ALONG_LINE,
     }),
+  ];
+}
+
+function streetNameLayers() {
+  return [
     nameLayer("minor-road-name", "transportation_name", {
       minzoom: 14,
       filter: hasClass("minor", "service", "tertiary"),
       font: FONTS.regular,
       size: ["interpolate", ["linear"], ["zoom"], 14, 11, 18, 15],
-      layout: alongLine,
+      layout: ALONG_LINE,
     }),
     nameLayer("main-road-name", "transportation_name", {
       minzoom: 12,
       filter: hasClass("secondary", "primary", "trunk", "motorway"),
       font: FONTS.medium,
       size: ["interpolate", ["linear"], ["zoom"], 12, 11, 18, 16],
-      layout: alongLine,
+      layout: ALONG_LINE,
     }),
+  ];
+}
+
+function metroStationNameLayer() {
+  return nameLayer("metro-station-name", "poi", {
+    minzoom: 13,
+    filter: ["all", hasClass("railway"), IS_METRO],
+    font: FONTS.medium,
+    size: 12,
+    color: COLORS.metro,
+    layout: { "text-anchor": "left", "text-offset": [0.8, 0.1] },
+  });
+}
+
+function placeNameLayers() {
+  return [
     nameLayer("neighborhood-name", "place", {
       minzoom: 12,
       filter: hasClass("suburb", "quarter", "neighbourhood", "hamlet", "isolated_dwelling"),

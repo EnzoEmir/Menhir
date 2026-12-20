@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 import osmium
-from osmium.osm.mutable import Node, Way
+from osmium.osm.mutable import Node, Relation, Way
 
 from menhir.core.app_directories import AppDirectories
 from menhir.core.http_client import create_http_client
@@ -16,8 +16,8 @@ from menhir.core.models import BoundingBox
 from menhir.core.osm_clip import clip_extract
 from menhir.core.tiles import generate_map_tiles
 
-# In the middle of the Atlantic, far from any real place.
-TOWN_AREA = BoundingBox(south=20.0, west=-40.0, north=20.03, east=-39.97)
+# An empty stretch of the Sahara, so that nothing real shows up on the map.
+TOWN_AREA = BoundingBox(south=23.0, west=5.0, north=23.03, east=5.03)
 TILES_FILE = Path(__file__).with_name("stonefield.pmtiles")
 
 NAMED_STREETS = {
@@ -34,6 +34,7 @@ AREAS = {
     "Mossy Park": ({"leisure": "park"}, (0.009, 0.0107, 0.013, 0.0143)),
     "Mirror Lake": ({"natural": "water", "water": "lake"}, (0.0215, 0.0107, 0.0275, 0.0143)),
 }
+DISTRICT_BORDER = [(0.002, 0.003), (0.028, 0.003), (0.028, 0.027), (0.002, 0.027)]
 METRO_LINE = [(0.002, 0.002), (0.011, 0.013), (0.028, 0.028)]
 
 
@@ -58,6 +59,19 @@ def build_town(osm_file: Path) -> None:
         add_way(corners, {**tags, "name": name})
     add_way(METRO_LINE, {"railway": "subway", "name": "Line 1"})
 
+    border_tags = {"boundary": "administrative", "admin_level": "8"}
+    add_way(DISTRICT_BORDER, border_tags)
+    district = Relation(
+        id=1,
+        version=1,
+        tags={"type": "boundary", "name": "Stonefield District", **border_tags},
+        members=[("w", len(ways), "outer")],
+    )
+
+    station_location = (TOWN_AREA.west + 0.011, TOWN_AREA.south + 0.013)
+    station_tags = {"railway": "station", "station": "subway", "name": "Old Stone Station"}
+    nodes.append(Node(id=len(nodes) + 1, version=1, location=station_location, tags=station_tags))
+
     town_center = (TOWN_AREA.west + 0.015, TOWN_AREA.south + 0.017)
     town_tags = {"place": "town", "name": "Stonefield", "population": "20000"}
     nodes.append(Node(id=len(nodes) + 1, version=1, location=town_center, tags=town_tags))
@@ -67,6 +81,7 @@ def build_town(osm_file: Path) -> None:
             writer.add_node(node)
         for way in ways:
             writer.add_way(way)
+        writer.add_relation(district)
 
 
 def main() -> None:

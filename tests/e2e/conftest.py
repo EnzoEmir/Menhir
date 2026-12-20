@@ -12,15 +12,13 @@ import uvicorn
 from menhir.api.app import LOCAL_HOST, create_app
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
-from menhir.core.models import BoundingBox, MapStatus
+from menhir.core.models import MapStatus
+from tests.fixtures.build_fictional_map import TILES_FILE, TOWN_AREA
 
 # Must be set before Playwright starts: keeps its browser inside the project folder.
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(AppDirectories().tools / "playwright"))
 
 from playwright.sync_api import Browser, Page, sync_playwright  # noqa: E402
-
-FICTIONAL_TILES = Path(__file__).parent.parent / "fixtures" / "stonefield.pmtiles"
-FICTIONAL_AREA = BoundingBox(south=20.0, west=-40.0, north=20.03, east=-39.97)
 
 
 @dataclass(frozen=True)
@@ -30,10 +28,10 @@ class RunningApp:
 
     def add_ready_map(self, name: str) -> None:
         with database.open_database(self.directories.database_file) as connection:
-            map_project = database.create_map_project(connection, name, FICTIONAL_AREA)
+            map_project = database.create_map_project(connection, name, TOWN_AREA)
             tiles_file = self.directories.tiles_file(map_project.id)
             tiles_file.parent.mkdir(parents=True)
-            shutil.copy(FICTIONAL_TILES, tiles_file)
+            shutil.copy(TILES_FILE, tiles_file)
             database.update_map_project_status(connection, map_project.id, MapStatus.READY)
 
 

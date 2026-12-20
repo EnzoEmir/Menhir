@@ -29,6 +29,8 @@
   --ink: #27312e;
   --sign-green: #1e5b46;
   --sign-white: #ffffff;
+  --panel: #fbfcfa;
+  --panel-edge: #a9b0aa;
 }
 
 html,
@@ -65,6 +67,59 @@ body {
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.layer-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  max-height: calc(100% - 9rem);
+  overflow-y: auto;
+  border-radius: 7px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--panel-edge);
+}
+
+.layer-panel summary {
+  padding: 0.6rem 0.9rem 0.45rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.layer-panel fieldset {
+  display: grid;
+  margin: 0;
+  padding: 0 0.4rem 0.5rem;
+  border: 0;
+}
+
+.layer-panel legend {
+  padding: 0 0.5rem 0.25rem;
+}
+
+.layer-panel label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem 0.5rem 0.3rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.layer-panel label:hover {
+  background: var(--stone);
+}
+
+.layer-panel input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0 0 0.15rem;
+  accent-color: var(--sign-green);
+}
+
+:focus-visible {
+  outline: 3px solid var(--sign-green);
+  outline-offset: 2px;
 }
 
 .notice {
