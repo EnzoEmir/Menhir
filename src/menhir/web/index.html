@@ -58,6 +58,14 @@
       <fieldset>
         <legend data-message="layers.legend"></legend>
         <label><input type="checkbox" name="layer-group" value="places" checked> <span data-message="layers.places"></span></label>
+        <label data-category="emergency" hidden><input type="checkbox" name="layer-group" value="emergency" checked> <span data-message="category.emergency"></span></label>
+        <label data-category="health_post" hidden><input type="checkbox" name="layer-group" value="health_post" checked> <span data-message="category.health_post"></span></label>
+        <label data-category="clinic" hidden><input type="checkbox" name="layer-group" value="clinic" checked> <span data-message="category.clinic"></span></label>
+        <label data-category="pharmacy" hidden><input type="checkbox" name="layer-group" value="pharmacy" checked> <span data-message="category.pharmacy"></span></label>
+        <label data-category="supermarket" hidden><input type="checkbox" name="layer-group" value="supermarket" checked> <span data-message="category.supermarket"></span></label>
+        <label data-category="fuel_station" hidden><input type="checkbox" name="layer-group" value="fuel_station" checked> <span data-message="category.fuel_station"></span></label>
+        <label data-category="police" hidden><input type="checkbox" name="layer-group" value="police" checked> <span data-message="category.police"></span></label>
+        <label data-category="fire_station" hidden><input type="checkbox" name="layer-group" value="fire_station" checked> <span data-message="category.fire_station"></span></label>
         <label><input type="checkbox" name="layer-group" value="streets" checked> <span data-message="layers.streets"></span></label>
         <label><input type="checkbox" name="layer-group" value="names" checked> <span data-message="layers.names"></span></label>
         <label><input type="checkbox" name="layer-group" value="water" checked> <span data-message="layers.water"></span></label>
@@ -67,7 +75,46 @@
       </fieldset>
     </details>
 
-    <button type="button" id="add-place" class="primary" data-message="place.add" hidden></button>
+    <div id="place-tools" class="buttons" hidden>
+      <button type="button" id="add-place" class="primary" data-message="place.add"></button>
+      <button type="button" id="find-places" data-message="search.open"></button>
+    </div>
+
+    <section id="place-search" class="side-panel" aria-labelledby="place-search-title" hidden>
+      <h2 id="place-search-title" data-message="search.open"></h2>
+      <form id="place-search-form">
+        <div class="field">
+          <label for="search-category" data-message="search.category"></label>
+          <select id="search-category" name="category">
+            <option value="emergency" data-message="category.emergency"></option>
+            <option value="health_post" data-message="category.health_post"></option>
+            <option value="clinic" data-message="category.clinic"></option>
+            <option value="pharmacy" data-message="category.pharmacy"></option>
+            <option value="supermarket" data-message="category.supermarket"></option>
+            <option value="fuel_station" data-message="category.fuel_station"></option>
+            <option value="police" data-message="category.police"></option>
+            <option value="fire_station" data-message="category.fire_station"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="search-origin" data-message="search.origin"></label>
+          <select id="search-origin"></select>
+        </div>
+        <div class="field number-fields">
+          <label for="search-radius" data-message="search.radius"></label>
+          <input id="search-radius" name="radius" type="number" min="0.5" max="300" step="0.5" value="5" required>
+          <label for="search-maximum" data-message="search.maximum"></label>
+          <input id="search-maximum" name="maximum" type="number" min="1" max="500" value="30" required>
+        </div>
+        <div class="buttons">
+          <button type="submit" class="primary" data-message="search.submit"></button>
+          <button type="button" id="close-search" data-message="place.close"></button>
+        </div>
+      </form>
+      <p id="search-notice" role="status"></p>
+      <button type="button" id="accept-all" data-message="search.accept_all" hidden></button>
+      <ul id="found-places" class="found-places"></ul>
+    </section>
 
     <section id="place-card" class="side-panel" aria-labelledby="place-card-name" hidden>
       <h2 id="place-card-name"></h2>
@@ -90,7 +137,7 @@
         </div>
         <div class="field">
           <label for="place-name" data-message="place.name"></label>
-          <input id="place-name" type="text" required maxlength="80" autocomplete="off">
+          <input id="place-name" type="text" required maxlength="200" autocomplete="off">
         </div>
         <fieldset class="field">
           <legend data-message="place.icon"></legend>

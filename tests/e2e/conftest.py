@@ -19,6 +19,7 @@ from menhir.core.http_client import create_http_client
 from menhir.core.models import MapStatus
 from tests.fakes import FakeMapBuild, answer_city_search
 from tests.fixtures.build_fictional_map import TILES_FILE, TOWN_AREA
+from tests.fixtures.fictional_places import write_fictional_places
 
 # Must be set before Playwright starts: keeps its browser inside the project folder.
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(AppDirectories().tools / "playwright"))
@@ -37,6 +38,7 @@ class RunningApp:
             tiles_file = self.directories.tiles_file(map_project.id)
             tiles_file.parent.mkdir(parents=True)
             shutil.copy(TILES_FILE, tiles_file)
+            write_fictional_places(self.directories.clipped_extract(map_project.id))
             database.update_map_project_status(connection, map_project.id, MapStatus.READY)
 
 

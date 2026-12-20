@@ -3,9 +3,15 @@ import { confirmAction } from "./confirm-dialog.js";
 import { message } from "./messages.js";
 import { closePlaceCard, connectPlaceCard, openPlaceCard } from "./place-card.js";
 import { closePlaceEditor, connectPlaceEditor, openPlaceEditor } from "./place-editor.js";
-import { onPlaceClick, showPlaces } from "./places-layer.js";
+import {
+  closePlaceSearch,
+  connectPlaceSearch,
+  openPlaceSearch,
+  selectFoundPlacesByPin,
+} from "./place-search.js";
+import { onPinClick, showPlaces } from "./places-layer.js";
 
-const addButton = document.getElementById("add-place");
+const tools = document.getElementById("place-tools");
 
 // Everything about the places of the map on screen, or null when no map is open.
 let session = null;
@@ -15,31 +21,71 @@ export function connectPlaces(reportErrorsOf) {
   reportErrors = reportErrorsOf;
   connectPlaceCard();
   connectPlaceEditor();
-  addButton.addEventListener("click", () => editPlace(null));
+  connectPlaceSearch();
+  document.getElementById("add-place").addEventListener("click", () => editPlace(null));
+  document.getElementById("find-places").addEventListener("click", findPlaces);
 }
 
 export async function openPlaces(map, mapId) {
-  session = { map, mapId, places: [], isEditing: false };
+  session = { map, mapId, places: [], isPanelOpen: false };
   const openedSession = session;
   const [places] = await Promise.all([listPlaces(mapId), map.once("load")]);
   if (session !== openedSession) {
     return;
   }
-  session.places = places;
-  onPlaceClick(map, (placeId) => {
-    if (!session.isEditing) {
+  onPinClick(map, "place-pin", (placeId) => {
+    if (!session.isPanelOpen) {
       showCard(session.places.find(({ id }) => id === placeId));
     }
   });
-  await showPlaces(map, places);
-  addButton.hidden = false;
+  selectFoundPlacesByPin(map);
+  await changePlaces(places);
+  tools.hidden = false;
 }
 
 export function closePlaces() {
   session = null;
   closePlaceEditor();
+  closePlaceSearch();
   closePlaceCard();
-  addButton.hidden = true;
+  tools.hidden = true;
+}
+
+function changePlaces(places) {
+  session.places = places;
+  // Only offers to hide the categories that this map has.
+  const categories = new Set(places.map(({ category }) => category));
+  for (const option of document.querySelectorAll("[data-category]")) {
+    option.hidden = !categories.has(option.dataset.category);
+  }
+  return showPlaces(session.map, places);
+}
+
+function openPanel() {
+  closePlaceCard();
+  tools.hidden = true;
+  session.isPanelOpen = true;
+}
+
+function panelClosed(map) {
+  // The panel also closes when the person leaves the map.
+  if (session?.map === map) {
+    session.isPanelOpen = false;
+    tools.hidden = false;
+    showPlaces(map, session.places);
+  }
+}
+
+function findPlaces() {
+  const { map, mapId, places } = session;
+  openPanel();
+  openPlaceSearch({
+    map,
+    mapId,
+    places,
+    onAccepted: (savedPlaces) => changePlaces([...session.places, ...savedPlaces]),
+    onClosed: () => panelClosed(map),
+  });
 }
 
 function showCard(place) {
@@ -51,9 +97,7 @@ function showCard(place) {
 
 function editPlace(place) {
   const { map, mapId } = session;
-  closePlaceCard();
-  addButton.hidden = true;
-  session.isEditing = true;
+  openPanel();
   // The pin being edited is replaced by a movable one.
   showPlaces(map, session.places.filter((otherPlace) => otherPlace !== place));
 
@@ -61,15 +105,9 @@ function editPlace(place) {
     const savedPlace = place
       ? await updatePlace(place.id, editedPlace)
       : await createPlace(mapId, editedPlace);
-    session.places = [...session.places.filter(({ id }) => id !== savedPlace.id), savedPlace];
+    changePlaces([...session.places.filter(({ id }) => id !== savedPlace.id), savedPlace]);
   };
-  openPlaceEditor(map, place, savePlace, () => {
-    if (session?.map === map) {
-      session.isEditing = false;
-      addButton.hidden = false;
-      showPlaces(map, session.places);
-    }
-  });
+  openPlaceEditor(map, place, savePlace, () => panelClosed(map));
 }
 
 async function removePlace(place) {
@@ -83,6 +121,5 @@ async function removePlace(place) {
   }
   await deletePlace(place.id);
   closePlaceCard();
-  session.places = session.places.filter(({ id }) => id !== place.id);
-  await showPlaces(session.map, session.places);
+  await changePlaces(session.places.filter(({ id }) => id !== place.id));
 }

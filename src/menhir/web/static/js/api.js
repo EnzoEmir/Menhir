@@ -43,6 +43,14 @@ export const createPlace = (mapId, place) => send("POST", `/api/maps/${mapId}/po
 export const updatePlace = (placeId, place) => send("PUT", `/api/points/${placeId}`, place);
 export const deletePlace = (placeId) => send("DELETE", `/api/points/${placeId}`);
 
+export function searchPlaces(mapId, options) {
+  return send("GET", `/api/maps/${mapId}/found-places?${new URLSearchParams(options)}`);
+}
+
+export function acceptPlaces(mapId, places) {
+  return send("POST", `/api/maps/${mapId}/accepted-places`, places);
+}
+
 export function searchCities(name) {
   const parameters = new URLSearchParams({ name, language: navigator.language });
   return send("GET", `/api/cities?${parameters}`);

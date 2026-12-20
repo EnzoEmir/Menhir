@@ -7,6 +7,7 @@ export const PLACE_ICONS = [
   "suitcase",
   "school",
   "hospital",
+  "doctor",
   "pharmacy",
   "veterinary",
   "grocery",

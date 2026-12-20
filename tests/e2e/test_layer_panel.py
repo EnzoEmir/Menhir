@@ -3,6 +3,7 @@ import time
 import pytest
 from playwright.sync_api import FloatRect, Page, expect
 
+from menhir.core.poi_categories import PoiCategory
 from tests.e2e.conftest import RunningApp
 
 READ_LAYERS = """
@@ -73,13 +74,13 @@ def test_boundaries_can_be_shown(map_page: Page) -> None:
 
 
 def test_every_checkbox_controls_some_layer(map_page: Page) -> None:
-    checkbox_groups = {
-        checkbox.get_attribute("value") for checkbox in map_page.get_by_role("checkbox").all()
-    }
+    checkboxes = map_page.locator("input[name=layer-group]").all()
+    checkbox_groups = {checkbox.get_attribute("value") for checkbox in checkboxes}
 
     layers = map_page.evaluate(READ_LAYERS, [])
 
-    assert {group for layer in layers for group in layer["groups"]} == checkbox_groups
+    layer_groups = {group for layer in layers for group in layer["groups"]}
+    assert checkbox_groups == {*layer_groups, "places", *PoiCategory}
 
 
 def test_names_follow_the_layer_they_describe(map_page: Page) -> None:

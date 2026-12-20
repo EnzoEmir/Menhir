@@ -1,27 +1,51 @@
 import { PIN_PIXEL_RATIO, drawPin } from "./place-pin.js";
 
-export async function showPlaces(map, places) {
-  await Promise.all(places.map((place) => addPinImage(map, place.details)));
-  // The map may have been closed while the pins were being drawn.
-  if (!map.getStyle()) {
-    return;
-  }
-  map.getSource("places").setData({ type: "FeatureCollection", features: places.map(createFeature) });
+// The last pins asked for in each source, to ignore older requests that finish later.
+const latestPins = new Map();
+
+export function showPlaces(map, places) {
+  const pins = places.map((place) => ({
+    ...place,
+    properties: { group: place.category ?? "places" },
+  }));
+  return showPins(map, "places", pins);
 }
 
-export function onPlaceClick(map, openPlace) {
-  map.on("click", "place-pin", (event) => openPlace(event.features[0].properties.id));
-  map.on("mouseenter", "place-pin", () => {
+export function showFoundPlaces(map, foundPlaces, selectedPlace) {
+  const pins = foundPlaces.map((foundPlace) => ({
+    ...foundPlace,
+    properties: { isSelected: foundPlace === selectedPlace },
+  }));
+  return showPins(map, "found-places", pins);
+}
+
+// openPlace receives the id of the clicked pin.
+export function onPinClick(map, layerId, openPlace) {
+  const showPointer = () => {
     map.getCanvas().style.cursor = "pointer";
-  });
-  map.on("mouseleave", "place-pin", () => {
+  };
+  const hidePointer = () => {
     map.getCanvas().style.cursor = "";
-  });
+  };
+  const open = (event) => openPlace(event.features[0].properties.id);
+  map.on("click", layerId, open);
+  map.on("mouseenter", layerId, showPointer);
+  map.on("mouseleave", layerId, hidePointer);
+}
+
+async function showPins(map, sourceId, pins) {
+  latestPins.set(sourceId, pins);
+  await Promise.all(pins.map((pin) => addPinImage(map, pin.details)));
+  // The map may have been closed while the pins were being drawn.
+  if (latestPins.get(sourceId) !== pins || !map.getStyle()) {
+    return;
+  }
+  map.getSource(sourceId).setData({ type: "FeatureCollection", features: pins.map(createFeature) });
 }
 
 async function addPinImage(map, { icon, color }) {
   const imageId = pinImageId(icon, color);
-  if (map.hasImage(imageId)) {
+  if (map.getStyle() && map.hasImage(imageId)) {
     return;
   }
   const canvas = await drawPin(icon, color);
@@ -35,11 +59,16 @@ async function addPinImage(map, { icon, color }) {
   }
 }
 
-function createFeature({ id, details, latitude, longitude }) {
+function createFeature({ id, details, latitude, longitude, properties }) {
   return {
     type: "Feature",
     geometry: { type: "Point", coordinates: [longitude, latitude] },
-    properties: { id, name: details.name, pin: pinImageId(details.icon, details.color) },
+    properties: {
+      id,
+      name: details.name,
+      pin: pinImageId(details.icon, details.color),
+      ...properties,
+    },
   };
 }
 

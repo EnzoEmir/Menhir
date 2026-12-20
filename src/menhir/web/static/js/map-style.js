@@ -34,6 +34,11 @@ const IS_TUNNEL = ["==", ["get", "brunnel"], "tunnel"];
 
 const ALONG_LINE = { "symbol-placement": "line", "symbol-spacing": 300 };
 
+const FOUND_PLACE_OPACITY = 0.55;
+const NO_PINS = { type: "geojson", data: { type: "FeatureCollection", features: [] } };
+
+export const PLACE_LAYER_IDS = ["place-pin", "place-name"];
+
 const FONTS = {
   regular: ["Overpass"],
   medium: ["Overpass Medium"],
@@ -78,14 +83,20 @@ export function belongsToVisibleGroups(layer, visibleGroups) {
   return groups.every((group) => visibleGroups.has(group));
 }
 
+// Places are filtered one by one, because their groups depend on what the person added.
+export function createPlaceFilter(visibleGroups) {
+  return ["in", ["get", "group"], ["literal", [...visibleGroups]]];
+}
+
 export function createMapStyle(tilesUrl, visibleGroups) {
   return {
     version: 8,
     sources: {
       city: { type: "vector", url: `pmtiles://${tilesUrl}`, attribution: ATTRIBUTION },
-      places: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      places: NO_PINS,
+      "found-places": NO_PINS,
     },
-    layers: createLayers().map((layer) => ({
+    layers: createLayers(visibleGroups).map((layer) => ({
       ...layer,
       layout: {
         ...layer.layout,
@@ -95,7 +106,7 @@ export function createMapStyle(tilesUrl, visibleGroups) {
   };
 }
 
-function createLayers() {
+function createLayers(visibleGroups) {
   return [
     { id: "land", type: "background", paint: { "background-color": COLORS.land } },
     builtUpAreaLayer(),
@@ -115,7 +126,11 @@ function createLayers() {
     ...inGroups(["names", "streets"], streetNameLayers()),
     ...inGroups(["names", "metro"], [metroStationNameLayer()]),
     ...inGroups(["names"], placeNameLayers()),
-    ...inGroups(["places"], myPlaceLayers()),
+    ...pinLayers("place", "places").map((layer) => ({
+      ...layer,
+      filter: createPlaceFilter(visibleGroups),
+    })),
+    ...foundPlaceLayers(),
   ];
 }
 
@@ -365,12 +380,21 @@ function placeNameLayers() {
   ];
 }
 
-function myPlaceLayers() {
+function foundPlaceLayers() {
+  const opacity = ["case", ["get", "isSelected"], 1, FOUND_PLACE_OPACITY];
+  const [pinLayer, foundNameLayer] = pinLayers("found-place", "found-places");
+  return [
+    { ...pinLayer, paint: { "icon-opacity": opacity } },
+    { ...foundNameLayer, paint: { ...foundNameLayer.paint, "text-opacity": opacity } },
+  ];
+}
+
+function pinLayers(idPrefix, source) {
   return [
     {
-      id: "place-pin",
+      id: `${idPrefix}-pin`,
       type: "symbol",
-      source: "places",
+      source,
       layout: {
         "icon-image": ["get", "pin"],
         "icon-anchor": "bottom",
@@ -379,9 +403,9 @@ function myPlaceLayers() {
       },
     },
     {
-      id: "place-name",
+      id: `${idPrefix}-name`,
       type: "symbol",
-      source: "places",
+      source,
       minzoom: 11,
       layout: {
         "text-field": ["get", "name"],

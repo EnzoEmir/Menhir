@@ -1,5 +1,10 @@
 import * as maplibregl from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
-import { belongsToVisibleGroups, createMapStyle } from "./map-style.js";
+import {
+  PLACE_LAYER_IDS,
+  belongsToVisibleGroups,
+  createMapStyle,
+  createPlaceFilter,
+} from "./map-style.js";
 
 const EDGE_MARGIN_DEGREES = 0.05;
 
@@ -38,5 +43,8 @@ export function setVisibleGroups(map, visibleGroups) {
   for (const layer of map.getStyle().layers) {
     const visibility = belongsToVisibleGroups(layer, visibleGroups) ? "visible" : "none";
     map.setLayoutProperty(layer.id, "visibility", visibility);
+  }
+  for (const layerId of PLACE_LAYER_IDS) {
+    map.setFilter(layerId, createPlaceFilter(visibleGroups));
   }
 }
