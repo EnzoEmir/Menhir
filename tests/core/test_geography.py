@@ -1,6 +1,6 @@
 import pytest
 
-from menhir.core.geography import expand_by_margin, size_in_km
+from menhir.core.geography import distance_in_km, expand_by_margin, size_in_km
 from menhir.core.models import BoundingBox
 
 
@@ -26,3 +26,12 @@ def test_margin_stops_at_the_edge_of_the_world() -> None:
     area = BoundingBox(south=-10, west=-179.99, north=-9, east=-179)
 
     assert expand_by_margin(area, margin_km=50).west == -180
+
+
+def test_distance_follows_the_curve_of_the_earth() -> None:
+    one_degree_north = distance_in_km((0, 10), (1, 10))
+    one_degree_east_far_north = distance_in_km((60, 10), (60, 11))
+
+    assert one_degree_north == pytest.approx(111.2, abs=0.1)
+    assert one_degree_east_far_north == pytest.approx(55.6, abs=0.1)
+    assert distance_in_km((5, 5), (5, 5)) == 0
