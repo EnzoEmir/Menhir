@@ -1,15 +1,17 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, StringConstraints
 
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
-from menhir.core.models import MapProject, Point, PointDetails
+from menhir.core.models import AcceptedPlace, MapProject, Point, PointDetails
+from menhir.core.poi_categories import PoiCategory
+from menhir.core.poi_search import FoundPlace, search_category
 
 
 class EditedDetails(BaseModel):
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     icon: Annotated[str, StringConstraints(pattern=r"^[a-z-]{1,40}$")]
     color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-f]{6}$")]
     notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
@@ -22,6 +24,16 @@ class EditedPoint(BaseModel):
     details: EditedDetails
     latitude: Annotated[float, Field(ge=-90, le=90)]
     longitude: Annotated[float, Field(ge=-180, le=180)]
+
+
+class NewOsmPoint(EditedPoint):
+    osm_id: Annotated[str, StringConstraints(pattern=r"^(node|way|relation)/[0-9]+$")]
+    category: PoiCategory
+
+
+class SearchResults(BaseModel):
+    places: list[FoundPlace]
+    total_count: int
 
 
 def create_points_router(directories: AppDirectories) -> APIRouter:
@@ -45,6 +57,49 @@ def create_points_router(directories: AppDirectories) -> APIRouter:
                 new_point.latitude,
                 new_point.longitude,
             )
+
+    @router.get("/maps/{map_project_id}/found-places")
+    def search_places(
+        map_project_id: int,
+        category: PoiCategory,
+        latitude: Annotated[float, Query(ge=-90, le=90)],
+        longitude: Annotated[float, Query(ge=-180, le=180)],
+        radius_km: Annotated[float, Query(gt=0, le=500)],
+        max_results: Annotated[int, Query(ge=1, le=500)],
+    ) -> SearchResults:
+        with database.open_database(directories.database_file) as connection:
+            map_project = _require_map(database.get_map_project(connection, map_project_id))
+            points = database.list_points(connection, map_project_id)
+        extract_file = directories.clipped_extract(map_project_id)
+        if not extract_file.exists():
+            raise HTTPException(404, "map_not_found")
+        found_places = search_category(
+            extract_file,
+            map_project.bounding_box,
+            category,
+            (latitude, longitude),
+            radius_km,
+            {point.osm_id for point in points if point.osm_id},
+        )
+        return SearchResults(places=found_places[:max_results], total_count=len(found_places))
+
+    @router.post("/maps/{map_project_id}/accepted-places", status_code=201)
+    def accept_places(map_project_id: int, new_points: list[NewOsmPoint]) -> list[Point]:
+        with database.open_database(directories.database_file) as connection:
+            map_project = _require_map(database.get_map_project(connection, map_project_id))
+            for new_point in new_points:
+                _require_inside_map(new_point, map_project)
+            accepted_places = [
+                AcceptedPlace(
+                    osm_id=new_point.osm_id,
+                    category=new_point.category,
+                    details=new_point.details.to_details(),
+                    latitude=new_point.latitude,
+                    longitude=new_point.longitude,
+                )
+                for new_point in new_points
+            ]
+            return database.create_osm_points(connection, map_project_id, accepted_places)
 
     @router.put("/points/{point_id}")
     def update_point(point_id: int, edited_point: EditedPoint) -> Point:

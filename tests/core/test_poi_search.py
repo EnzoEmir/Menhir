@@ -1,13 +1,16 @@
+from collections.abc import Collection
 from pathlib import Path
 
 import osmium
 import pytest
 from osmium.osm.mutable import Node, Relation, Way
 
+from menhir.core.models import BoundingBox
 from menhir.core.poi_categories import PoiCategory, category_of
 from menhir.core.poi_search import FoundPlace, search_category
 
 CENTER = (1.0, 10.0)
+MAP_AREA = BoundingBox(south=0.9, west=9.9, north=1.1, east=10.1)
 # About 111 meters, close to the equator.
 HUNDRED_METERS = 0.001
 
@@ -65,9 +68,11 @@ def town_file(tmp_path: Path) -> Path:
 
 
 def search_hospitals(
-    town_file: Path, radius_km: float = 10, max_results: int = 50
+    town_file: Path, radius_km: float = 10, accepted_osm_ids: Collection[str] = ()
 ) -> list[FoundPlace]:
-    return search_category(town_file, PoiCategory.EMERGENCY, CENTER, radius_km, max_results)
+    return search_category(
+        town_file, MAP_AREA, PoiCategory.EMERGENCY, CENTER, radius_km, accepted_osm_ids
+    )
 
 
 def test_points_and_buildings_are_found_nearest_first(town: FictionalTown, town_file: Path) -> None:
@@ -83,17 +88,30 @@ def test_points_and_buildings_are_found_nearest_first(town: FictionalTown, town_
     assert found_places[0].distance_km == pytest.approx(1.11, abs=0.01)
 
 
-def test_radius_and_maximum_are_respected(town: FictionalTown, town_file: Path) -> None:
-    for steps_north in (40, 10, 30, 20):
+def test_places_beyond_the_radius_or_the_map_are_left_out(
+    town: FictionalTown, town_file: Path
+) -> None:
+    for steps_north in (40, 10, 30, 150):
         tags = {"amenity": "hospital", "name": f"Hospital {steps_north}"}
         town.add_point(steps_north, tags)
     town.save(town_file)
 
     inside_radius = search_hospitals(town_file, radius_km=3.5)
-    two_nearest = search_hospitals(town_file, max_results=2)
+    inside_map = search_hospitals(town_file, radius_km=100)
 
-    assert [place.name for place in inside_radius] == ["Hospital 10", "Hospital 20", "Hospital 30"]
-    assert [place.name for place in two_nearest] == ["Hospital 10", "Hospital 20"]
+    assert [place.name for place in inside_radius] == ["Hospital 10", "Hospital 30"]
+    assert [place.name for place in inside_map] == ["Hospital 10", "Hospital 30", "Hospital 40"]
+
+
+def test_accepted_places_are_not_offered_again(town: FictionalTown, town_file: Path) -> None:
+    town.add_building(10, {"amenity": "hospital", "name": "Hill Hospital"})
+    accepted_point = town.add_point(11, {"amenity": "hospital", "name": "Hill Hospital"})
+    town.add_point(20, {"amenity": "hospital", "name": "New Hospital"})
+    town.save(town_file)
+
+    found_places = search_hospitals(town_file, accepted_osm_ids={accepted_point})
+
+    assert [place.name for place in found_places] == ["New Hospital"]
 
 
 def test_place_mapped_twice_is_shown_once(town: FictionalTown, town_file: Path) -> None:

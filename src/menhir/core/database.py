@@ -1,12 +1,13 @@
 """The only module that contains SQL. Everything else calls the functions below."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 from menhir.core.models import (
+    AcceptedPlace,
     BoundingBox,
     MapProject,
     MapStatus,
@@ -49,6 +50,17 @@ MIGRATIONS = (
     ) STRICT;
     """,
 )
+
+
+INSERT_POINT = """
+    INSERT INTO points (
+        map_project_id, name, icon, color, notes, latitude, longitude,
+        source, osm_id, category, created_at, updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (map_project_id, osm_id) DO NOTHING
+    RETURNING *
+"""
 
 
 class UnsupportedDatabaseError(Exception):
@@ -135,31 +147,32 @@ def create_manual_point(
     latitude: float,
     longitude: float,
 ) -> Point:
-    created_at = _current_timestamp()
     with connection:
         [created_row] = connection.execute(
-            """
-            INSERT INTO points (
-                map_project_id, name, icon, color, notes,
-                latitude, longitude, source, created_at, updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            RETURNING *
-            """,
-            (
-                map_project_id,
-                details.name,
-                details.icon,
-                details.color,
-                details.notes,
-                latitude,
-                longitude,
-                PointSource.MANUAL,
-                created_at,
-                created_at,
-            ),
+            INSERT_POINT,
+            _point_values(map_project_id, details, latitude, longitude, PointSource.MANUAL),
         ).fetchall()
     return _point_from_row(created_row)
+
+
+def create_osm_points(
+    connection: sqlite3.Connection, map_project_id: int, accepted_places: Iterable[AcceptedPlace]
+) -> list[Point]:
+    """Save the accepted places and return the new points. Skips the ones that already exist."""
+    created_rows: list[sqlite3.Row] = []
+    with connection:
+        for place in accepted_places:
+            values = _point_values(
+                map_project_id,
+                place.details,
+                place.latitude,
+                place.longitude,
+                PointSource.OSM,
+                place.osm_id,
+                place.category,
+            )
+            created_rows += connection.execute(INSERT_POINT, values).fetchall()
+    return [_point_from_row(row) for row in created_rows]
 
 
 def get_point(connection: sqlite3.Connection, point_id: int) -> Point | None:
@@ -228,6 +241,33 @@ def _upgrade_schema(connection: sqlite3.Connection) -> None:
     for version, migration in enumerate(MIGRATIONS[current_version:], start=current_version + 1):
         # PRAGMA does not accept query parameters. The version is our own counter, not user input.
         connection.executescript(f"BEGIN; {migration} PRAGMA user_version = {version}; COMMIT;")
+
+
+def _point_values(
+    map_project_id: int,
+    details: PointDetails,
+    latitude: float,
+    longitude: float,
+    source: PointSource,
+    osm_id: str | None = None,
+    category: str | None = None,
+) -> tuple[object, ...]:
+    """Return the values of INSERT_POINT, in order."""
+    created_at = _current_timestamp()
+    return (
+        map_project_id,
+        details.name,
+        details.icon,
+        details.color,
+        details.notes,
+        latitude,
+        longitude,
+        source,
+        osm_id,
+        category,
+        created_at,
+        created_at,
+    )
 
 
 def _current_timestamp() -> str:

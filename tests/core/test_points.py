@@ -4,7 +4,14 @@ from datetime import UTC, datetime
 import pytest
 
 from menhir.core import database
-from menhir.core.models import BoundingBox, MapProject, Point, PointDetails, PointSource
+from menhir.core.models import (
+    AcceptedPlace,
+    BoundingBox,
+    MapProject,
+    Point,
+    PointDetails,
+    PointSource,
+)
 
 FICTIONAL_AREA = BoundingBox(south=1.0, west=10.0, north=1.5, east=10.5)
 LIGHTHOUSE = PointDetails(name="Lighthouse", icon="star", color="#cc3300", notes="Open at night")
@@ -117,3 +124,18 @@ def test_deleting_a_map_project_deletes_its_points(
     database.delete_map_project(connection, map_project.id)
 
     assert database.get_point(connection, lighthouse.id) is None
+
+
+def test_accepted_place_is_saved_only_once(
+    connection: sqlite3.Connection, map_project: MapProject
+) -> None:
+    clinic = AcceptedPlace("node/1", "clinic", LIGHTHOUSE, latitude=1.2, longitude=10.3)
+    pharmacy = AcceptedPlace("node/2", "pharmacy", LIGHTHOUSE, latitude=1.3, longitude=10.2)
+
+    [saved_clinic] = database.create_osm_points(connection, map_project.id, [clinic])
+    [saved_pharmacy] = database.create_osm_points(connection, map_project.id, [clinic, pharmacy])
+
+    assert saved_clinic.source is PointSource.OSM
+    assert (saved_clinic.osm_id, saved_clinic.category) == ("node/1", "clinic")
+    assert saved_pharmacy.osm_id == "node/2"
+    assert len(database.list_points(connection, map_project.id)) == 2

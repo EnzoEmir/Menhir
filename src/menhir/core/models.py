@@ -57,6 +57,17 @@ class PointDetails:
 
 
 @dataclass(frozen=True)
+class AcceptedPlace:
+    """A place found in the OSM data that the user chose to keep."""
+
+    osm_id: str
+    category: str
+    details: PointDetails
+    latitude: float
+    longitude: float
+
+
+@dataclass(frozen=True)
 class Point:
     id: int
     map_project_id: int

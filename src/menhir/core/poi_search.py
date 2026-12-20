@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,6 +7,7 @@ from osmium.filter import KeyFilter
 from osmium.osm import Area, Node
 
 from menhir.core.geography import distance_in_km
+from menhir.core.models import BoundingBox
 from menhir.core.poi_categories import CATEGORY_KEYS, PoiCategory, category_of
 
 MAX_KM_BETWEEN_DUPLICATES = 0.3
@@ -28,19 +29,27 @@ class FoundPlace:
 
 def search_category(
     extract_file: Path,
+    map_area: BoundingBox,
     category: PoiCategory,
     center: tuple[float, float],
     radius_km: float,
-    max_results: int,
+    accepted_osm_ids: Collection[str] = (),
 ) -> list[FoundPlace]:
-    """Find the places of a category around the center (latitude, longitude), nearest first."""
+    """Find the places of a category around the center (latitude, longitude), nearest first.
+
+    Places that were already accepted are left out.
+    """
     places_in_radius = [
         place
         for place in _read_places(extract_file, category, center)
-        if place.distance_km <= radius_km
+        if place.distance_km <= radius_km and map_area.contains(place.latitude, place.longitude)
     ]
-    places_in_radius.sort(key=lambda place: place.distance_km)
-    return _without_duplicates(places_in_radius)[:max_results]
+    # Accepted places go first, so that their duplicates are dropped instead of offered again.
+    places_in_radius.sort(
+        key=lambda place: (place.osm_id not in accepted_osm_ids, place.distance_km)
+    )
+    unique_places = _without_duplicates(places_in_radius)
+    return [place for place in unique_places if place.osm_id not in accepted_osm_ids]
 
 
 def _read_places(
