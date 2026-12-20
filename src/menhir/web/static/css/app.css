@@ -1,0 +1,84 @@
+/* The map library picks the weight from the family name, so each weight needs its own name. */
+@font-face {
+  font-family: "Overpass";
+  src: url("/static/vendor/overpass/Overpass.ttf");
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "Overpass Medium";
+  src: url("/static/vendor/overpass/Overpass.ttf");
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "Overpass Bold";
+  src: url("/static/vendor/overpass/Overpass.ttf");
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "Overpass Italic";
+  src: url("/static/vendor/overpass/Overpass-Italic.ttf");
+  font-weight: 100 900;
+  font-style: italic;
+}
+
+:root {
+  --stone: #edefeb;
+  --ink: #27312e;
+  --sign-green: #1e5b46;
+  --sign-white: #ffffff;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--stone);
+  color: var(--ink);
+  font-family: "Overpass", system-ui, sans-serif;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  font-family: inherit;
+}
+
+.name-plate {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: min(60vw, 28rem);
+  margin: 0;
+  padding: 0.5rem 0.85rem 0.35rem;
+  border: 2px solid var(--sign-white);
+  border-radius: 7px;
+  outline: 3px solid var(--sign-green);
+  background: var(--sign-green);
+  color: var(--sign-white);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(80vw, 26rem);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+[hidden] {
+  display: none;
+}

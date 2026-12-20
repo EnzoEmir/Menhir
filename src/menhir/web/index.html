@@ -4,9 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Menhir</title>
-    <link rel="stylesheet" href="/css/app.css">
+    <link rel="stylesheet" href="/static/vendor/maplibre-gl-6.23.0/maplibre-gl.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/vendor/pmtiles-4.5.0/pmtiles.js" defer></script>
+    <script type="module" src="/static/js/app.js"></script>
   </head>
   <body>
-    <h1>Menhir</h1>
+    <main id="map"></main>
+    <h1 id="map-name" class="name-plate" hidden></h1>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <template id="no-map-message">No map yet. Create one to see it here.</template>
+    <template id="load-error-message">The map could not be opened. Close Menhir and open it again.</template>
   </body>
 </html>

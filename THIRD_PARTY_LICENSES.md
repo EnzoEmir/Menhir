@@ -1,6 +1,16 @@
 # Third-party licenses
 
-Components used by Menhir and their licenses. None of them are included in this repository: they are downloaded during setup.
+Components used by Menhir and their licenses. Only the ones under "Included in this repository" are part of it. The others are downloaded during setup.
+
+## Included in this repository
+
+Stored in `src/menhir/web/static/vendor/`, each one next to its license file.
+
+| Component | License | Used for |
+| --- | --- | --- |
+| [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) 6.23.0 | BSD-3-Clause | Interactive map |
+| [PMTiles](https://github.com/protomaps/PMTiles) 4.5.0, bundles [fflate](https://github.com/101arrowz/fflate) (MIT) | BSD-3-Clause | Reading the local map file |
+| [Overpass](https://github.com/RedHatOfficial/Overpass) font | OFL-1.1 | Interface and map text |
 
 ## Development tools
 
@@ -14,6 +24,9 @@ Components used by Menhir and their licenses. None of them are included in this 
 | [packaging](https://github.com/pypa/packaging) | Apache-2.0 OR BSD-2-Clause | pytest dependency |
 | [pluggy](https://github.com/pytest-dev/pluggy) | MIT | pytest dependency |
 | [Pygments](https://github.com/pygments/pygments) | BSD-2-Clause | pytest dependency |
+| [Playwright](https://github.com/microsoft/playwright-python) | Apache-2.0 | Interface tests |
+| [greenlet](https://github.com/python-greenlet/greenlet) | MIT AND PSF-2.0 | Playwright dependency |
+| [Chromium](https://www.chromium.org/) | BSD-3-Clause | Interface tests, downloaded by Playwright |
 | [actions/checkout](https://github.com/actions/checkout) | MIT | Continuous integration |
 | [setup-uv](https://github.com/astral-sh/setup-uv) | MIT | Continuous integration |
 
