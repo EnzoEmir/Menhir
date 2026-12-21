@@ -66,6 +66,28 @@ class PointDetails:
             raise ValueError("color must be in the #rrggbb format")
 
 
+class PrintLevel(StrEnum):
+    # One per map: the whole area at a small scale, with main roads and towns.
+    REGIONAL = "regional"
+    # Areas chosen by the person, at street scale.
+    DETAIL = "detail"
+
+
+class PageOrientation(StrEnum):
+    PORTRAIT = "portrait"
+    LANDSCAPE = "landscape"
+
+
+@dataclass(frozen=True)
+class PrintArea:
+    id: int
+    map_project_id: int
+    level: PrintLevel
+    bounding_box: BoundingBox
+    scale: int
+    orientation: PageOrientation
+
+
 @dataclass(frozen=True)
 class AcceptedPlace:
     """A place found in the OSM data that the user chose to keep."""

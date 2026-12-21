@@ -9,6 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from menhir.api.atlas import create_atlas_router
 from menhir.api.cities import create_cities_router
 from menhir.api.map_builder import MapBuilder
 from menhir.api.maps import create_maps_router
@@ -72,6 +73,7 @@ def create_app(
     app.include_router(create_maps_router(directories, map_builder))
     app.include_router(create_points_router(directories, OverpassSearcher(http_client)))
     app.include_router(create_settings_router(directories))
+    app.include_router(create_atlas_router(directories))
     app.include_router(create_open_pages_router(open_pages))
     app.mount("/i18n", StaticFiles(directory=TRANSLATIONS_DIRECTORY))
     app.mount("/", StaticFiles(directory=WEB_DIRECTORY, html=True))

@@ -13,9 +13,12 @@ from menhir.core.models import (
     BoundingBox,
     MapProject,
     MapStatus,
+    PageOrientation,
     Point,
     PointDetails,
     PointSource,
+    PrintArea,
+    PrintLevel,
 )
 
 # Each entry upgrades the schema by one version. Never edit a released entry: append a new one.
@@ -56,6 +59,22 @@ MIGRATIONS = (
         name TEXT PRIMARY KEY,
         value TEXT NOT NULL
     ) STRICT;
+    """,
+    """
+    CREATE TABLE print_areas (
+        id INTEGER PRIMARY KEY,
+        map_project_id INTEGER NOT NULL REFERENCES map_projects (id) ON DELETE CASCADE,
+        level TEXT NOT NULL CHECK (level IN ('regional', 'detail')),
+        south REAL NOT NULL,
+        west REAL NOT NULL,
+        north REAL NOT NULL,
+        east REAL NOT NULL,
+        scale INTEGER NOT NULL CHECK (scale > 0),
+        orientation TEXT NOT NULL CHECK (orientation IN ('portrait', 'landscape'))
+    ) STRICT;
+
+    CREATE UNIQUE INDEX one_regional_area_per_map
+        ON print_areas (map_project_id) WHERE level = 'regional';
     """,
 )
 
@@ -270,6 +289,67 @@ def save_settings(connection: sqlite3.Connection, settings: AppSettings) -> None
         )
 
 
+def list_print_areas(connection: sqlite3.Connection, map_project_id: int) -> list[PrintArea]:
+    """Return the regional area first, then the detail areas in the order they were drawn."""
+    rows = connection.execute(
+        "SELECT * FROM print_areas WHERE map_project_id = ? ORDER BY level = 'detail', id",
+        (map_project_id,),
+    )
+    return [_print_area_from_row(row) for row in rows]
+
+
+def get_print_area(connection: sqlite3.Connection, print_area_id: int) -> PrintArea | None:
+    row = connection.execute("SELECT * FROM print_areas WHERE id = ?", (print_area_id,)).fetchone()
+    return _print_area_from_row(row) if row else None
+
+
+def create_print_area(
+    connection: sqlite3.Connection,
+    map_project_id: int,
+    level: PrintLevel,
+    bounding_box: BoundingBox,
+    scale: int,
+    orientation: PageOrientation,
+) -> PrintArea:
+    with connection:
+        [created_row] = connection.execute(
+            """
+            INSERT INTO print_areas
+                (map_project_id, level, south, west, north, east, scale, orientation)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            RETURNING *
+            """,
+            (map_project_id, level, *_limits_of(bounding_box), scale, orientation),
+        ).fetchall()
+    return _print_area_from_row(created_row)
+
+
+def update_print_area(
+    connection: sqlite3.Connection,
+    print_area_id: int,
+    bounding_box: BoundingBox,
+    scale: int,
+    orientation: PageOrientation,
+) -> PrintArea | None:
+    """Return the updated area, or None when it does not exist."""
+    with connection:
+        updated_rows = connection.execute(
+            """
+            UPDATE print_areas
+            SET south = ?, west = ?, north = ?, east = ?, scale = ?, orientation = ?
+            WHERE id = ?
+            RETURNING *
+            """,
+            (*_limits_of(bounding_box), scale, orientation, print_area_id),
+        ).fetchall()
+    return _print_area_from_row(updated_rows[0]) if updated_rows else None
+
+
+def delete_print_area(connection: sqlite3.Connection, print_area_id: int) -> None:
+    with connection:
+        connection.execute("DELETE FROM print_areas WHERE id = ?", (print_area_id,))
+
+
 def _upgrade_schema(connection: sqlite3.Connection) -> None:
     [current_version] = connection.execute("PRAGMA user_version").fetchone()
     if current_version > len(MIGRATIONS):
@@ -338,4 +418,21 @@ def _point_from_row(row: sqlite3.Row) -> Point:
         category=row["category"],
         created_at=datetime.fromisoformat(row["created_at"]),
         updated_at=datetime.fromisoformat(row["updated_at"]),
+    )
+
+
+def _limits_of(bounding_box: BoundingBox) -> tuple[float, float, float, float]:
+    return bounding_box.south, bounding_box.west, bounding_box.north, bounding_box.east
+
+
+def _print_area_from_row(row: sqlite3.Row) -> PrintArea:
+    return PrintArea(
+        id=row["id"],
+        map_project_id=row["map_project_id"],
+        level=PrintLevel(row["level"]),
+        bounding_box=BoundingBox(
+            south=row["south"], west=row["west"], north=row["north"], east=row["east"]
+        ),
+        scale=row["scale"],
+        orientation=PageOrientation(row["orientation"]),
     )
