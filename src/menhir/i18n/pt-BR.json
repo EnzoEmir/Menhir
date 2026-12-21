@@ -206,6 +206,8 @@
   "atlas.legend.water": "Água",
   "atlas.legend.green": "Área verde",
   "atlas.legend.square": "Quadrado de 1 km",
+  "atlas.places_title": "Índice de lugares",
+  "atlas.places_how_to": "Cada lugar, seguido da folha onde ele aparece maior e do quadrado da grade onde fica.",
   "error.app_unreachable": "O Menhir parou de responder. Feche e abra de novo.",
   "error.city_search_unavailable": "A busca não funcionou. Confira sua conexão com a internet e tente de novo.",
   "error.another_map_is_being_built": "Outro mapa está sendo criado. Espere ele terminar e tente de novo.",

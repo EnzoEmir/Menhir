@@ -12,6 +12,8 @@ const MAX_SCALE_BAR_MM = 40;
 // Labels of narrower squares would overlap their neighbors.
 const MIN_LABELED_SQUARE_MM = 4;
 const ARROW_DIRECTIONS = { north: 0, east: 90, south: 180, west: 270 };
+// The pages of the list of places have no map, only the footer of the sheets.
+const PLACES_LAYOUT = { margin_mm: 10, footer_mm: 18 };
 
 async function buildAtlas() {
   const settings = await readSettings();
@@ -22,6 +24,9 @@ async function buildAtlas() {
     createIndexSheet(atlas, theme),
     ...atlas.sheets.map((sheet) => createSheet(sheet, atlas.map_name, theme)),
   );
+  // The list of places is measured as it is laid out, so it needs the final font.
+  await document.fonts.load('800 8pt "Overpass"');
+  addPlacesIndex(atlas.places, atlas.map_name, atlas.sheets.length + 1);
   await document.fonts.ready;
   await Promise.all(Array.from(document.images, (image) => image.decode()));
   document.body.dataset.ready = "yes";
@@ -83,6 +88,58 @@ function createIndexSheet(atlas, theme) {
   notes.append(howTo, legend);
   section.append(title, frame, notes);
   return section;
+}
+
+// The list fills as many pages as it needs, so each page is filled before the next is made.
+function addPlacesIndex(places, mapName, firstPageNumber) {
+  let pageNumber = firstPageNumber;
+  let columns = null;
+  for (const place of places) {
+    const entry = createPlaceEntry(place);
+    if (columns) {
+      columns.append(entry);
+    }
+    if (!columns || overflows(columns)) {
+      columns = addPlacesPage(mapName, pageNumber, pageNumber === firstPageNumber);
+      pageNumber += 1;
+      columns.append(entry);
+    }
+  }
+}
+
+function addPlacesPage(mapName, pageNumber, isFirst) {
+  const section = createElement("section", "sheet portrait places");
+  if (isFirst) {
+    const title = createElement("h1", "", message("atlas.places_title"));
+    section.append(title, createElement("p", "places-how-to", message("atlas.places_how_to")));
+  }
+  const columns = createElement("div", `places-columns${isFirst ? " first" : ""}`);
+  const about = createElement("div");
+  about.append(
+    createElement("div", "map-name", mapName),
+    createElement("div", "credits", ATTRIBUTION),
+  );
+  const footer = createFooter(PLACES_LAYOUT);
+  footer.append(about, createElement("div", "page-number", String(pageNumber)));
+  section.append(columns, footer);
+  document.body.append(section);
+  return columns;
+}
+
+function createPlaceEntry(place) {
+  const entry = createElement("div", "place");
+  entry.append(
+    createElement("span", "place-name", place.name),
+    createElement("span", "place-leader"),
+    createElement("span", "place-page", String(place.page)),
+    createElement("span", "place-square", place.square),
+  );
+  return entry;
+}
+
+// Past its last column, the list grows sideways into columns that do not fit the page.
+function overflows(columns) {
+  return columns.scrollWidth > columns.clientWidth + 1;
 }
 
 function createMapFrame(layout, imageAddress) {

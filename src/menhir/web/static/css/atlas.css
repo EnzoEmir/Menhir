@@ -217,3 +217,67 @@ footer {
   grid-template-columns: repeat(3, auto);
   font-size: 8pt;
 }
+
+.places h1 {
+  position: absolute;
+  top: 10mm;
+  left: 10mm;
+  margin: 0;
+  font-size: 20pt;
+  line-height: 1.1;
+}
+
+.places-how-to {
+  position: absolute;
+  top: 19mm;
+  left: 10mm;
+  margin: 0;
+}
+
+.places-columns {
+  position: absolute;
+  top: 10mm;
+  right: 10mm;
+  bottom: 28mm;
+  left: 10mm;
+  overflow: hidden;
+  column-count: 3;
+  column-fill: auto;
+  column-gap: 7mm;
+  column-rule: 0.15mm solid #b3b3b3;
+}
+
+.places-columns.first {
+  top: 27mm;
+}
+
+.place {
+  display: flex;
+  gap: 1mm;
+  align-items: last baseline;
+  padding: 0.35mm 0;
+  break-inside: avoid;
+}
+
+.place-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.place-leader {
+  flex: 1 0 3mm;
+  border-bottom: 0.25mm dotted #000000;
+}
+
+.place-page {
+  flex: none;
+  min-width: 5mm;
+  font-weight: 800;
+  text-align: right;
+}
+
+.place-square {
+  flex: none;
+  min-width: 9mm;
+  text-align: right;
+}

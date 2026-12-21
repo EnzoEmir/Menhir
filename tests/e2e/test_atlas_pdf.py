@@ -5,7 +5,10 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from menhir.api import atlas
+from menhir.core import database
+from menhir.core.models import PointDetails
 from tests.e2e.conftest import RunningApp
+from tests.fixtures.build_fictional_map import TOWN_AREA
 
 # Points in a PDF: A4 is 210 x 297 mm, and a point is 1/72 of an inch.
 A4_PORTRAIT_POINTS = (595.92, 842.88)
@@ -17,6 +20,11 @@ def test_atlas_pdf_is_made_and_opened(
     opened_files: list[Path] = []
     monkeypatch.setattr(atlas, "open_with_default_app", opened_files.append)
     running_app.add_ready_map("Stonefield")
+    with database.open_database(running_app.directories.database_file) as connection:
+        [map_project] = database.list_map_projects(connection)
+        middle = ((TOWN_AREA.south + TOWN_AREA.north) / 2, (TOWN_AREA.west + TOWN_AREA.east) / 2)
+        details = PointDetails("Old Mill", "marker", "#c62828")
+        database.create_manual_point(connection, map_project.id, details, *middle)
     page.goto(running_app.address)
     page.get_by_role("button", name="Print atlas").click()
     print_panel = page.get_by_role("region", name="Print atlas")
@@ -35,8 +43,8 @@ def test_atlas_pdf_is_made_and_opened(
         (float(width), float(height))
         for width, height in re.findall(rb"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]", pdf)
     ]
-    # The index, then the 1 overview sheet and the 4 street-level sheets, all upright.
-    assert len(page_sizes) == 6
+    # The index, the 1 overview sheet and the 4 street-level sheets, then the list of places.
+    assert len(page_sizes) == 7
     assert page_sizes[0] == pytest.approx(A4_PORTRAIT_POINTS[::-1], abs=1)
     for page_size in page_sizes[1:]:
         assert page_size == pytest.approx(A4_PORTRAIT_POINTS, abs=1)
