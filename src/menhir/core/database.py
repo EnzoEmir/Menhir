@@ -271,6 +271,7 @@ def read_settings(connection: sqlite3.Connection) -> AppSettings:
         hidden_layer_groups=tuple(
             saved_values.get("hidden_layer_groups", defaults.hidden_layer_groups)
         ),
+        print_style=saved_values.get("print_style", defaults.print_style),
     )
 
 
@@ -278,6 +279,7 @@ def save_settings(connection: sqlite3.Connection, settings: AppSettings) -> None
     values = {
         "language": settings.language,
         "hidden_layer_groups": list(settings.hidden_layer_groups),
+        "print_style": settings.print_style,
     }
     with connection:
         connection.executemany(

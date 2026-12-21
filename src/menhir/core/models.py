@@ -17,6 +17,7 @@ class PointSource(StrEnum):
 
 
 LANGUAGES = ("en", "pt-BR")
+PRINT_STYLES = ("ink_saving", "black_and_white")
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class AppSettings:
     language: str = "en"
     # Saved as the hidden ones, so that groups added later start visible.
     hidden_layer_groups: tuple[str, ...] = ("boundaries",)
+    print_style: str = "ink_saving"
 
 
 @dataclass(frozen=True)
