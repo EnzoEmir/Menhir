@@ -72,6 +72,8 @@ export function searchCities(name, language) {
   return send("GET", `/api/cities?${parameters}`);
 }
 
+export const removeEverything = () => send("POST", "/api/remove-everything");
+
 // The file to save and the name the server suggests for it.
 export async function readPlacesFile(mapId, format) {
   let response;

@@ -93,7 +93,10 @@
     </div>
 
     <section id="place-search" class="side-panel" aria-labelledby="place-search-title" hidden>
-      <h2 id="place-search-title" data-message="search.open"></h2>
+      <div class="panel-header">
+        <h2 id="place-search-title" data-message="search.open"></h2>
+        <button type="button" class="close-panel" data-closes="close-search" data-message-label="panel.close"></button>
+      </div>
       <form id="place-search-form">
         <div class="field">
           <label for="search-category" data-message="search.category"></label>
@@ -139,7 +142,10 @@
     </section>
 
     <section id="place-card" class="side-panel" aria-labelledby="place-card-name" hidden>
-      <h2 id="place-card-name"></h2>
+      <div class="panel-header">
+        <h2 id="place-card-name"></h2>
+        <button type="button" class="close-panel" data-closes="close-place-card" data-message-label="panel.close"></button>
+      </div>
       <p id="place-card-notes" class="notes"></p>
       <p id="place-card-coordinates" class="coordinates"></p>
       <div class="buttons">
@@ -182,7 +188,10 @@
     </section>
 
     <section id="print-panel" class="side-panel" aria-labelledby="print-title" hidden>
-      <h2 id="print-title" data-message="print.open"></h2>
+      <div class="panel-header">
+        <h2 id="print-title" data-message="print.open"></h2>
+        <button type="button" class="close-panel" data-closes="close-print" data-message-label="panel.close"></button>
+      </div>
       <p data-message="print.intro"></p>
       <div class="print-field">
         <label for="print-style" data-message="print.style"></label>
@@ -282,6 +291,10 @@
           <button type="button" id="close-settings" data-message="dialog.back"></button>
         </div>
       </form>
+      <section class="remove-everything">
+        <p data-message="remove_everything.summary"></p>
+        <button type="button" id="remove-everything" class="danger" data-message="remove_everything.title"></button>
+      </section>
     </dialog>
 
     <p id="notice" class="notice" role="alert" hidden></p>

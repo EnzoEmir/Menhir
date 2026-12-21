@@ -52,14 +52,14 @@ def test_each_style_looks_different_and_closing_restores_the_screen(
     map_page: Page, problems: list[str]
 ) -> None:
     print_panel = open_print_panel(map_page)
-    print_panel.get_by_role("button", name="Close").click()
+    print_panel.get_by_role("button", name="Close", exact=True).click()
     screen_picture = wait_for_still_picture(map_page, MAP_BESIDE_PANEL)
 
     open_print_panel(map_page)
     color_picture = wait_for_still_picture(map_page, MAP_BESIDE_PANEL)
     print_panel.get_by_label("Style").select_option("Black and white")
     black_and_white_picture = wait_for_still_picture(map_page, MAP_BESIDE_PANEL)
-    print_panel.get_by_role("button", name="Close").click()
+    print_panel.get_by_role("button", name="Close", exact=True).click()
 
     assert len({screen_picture, color_picture, black_and_white_picture}) == 3
     assert wait_for_still_picture(map_page, MAP_BESIDE_PANEL) == screen_picture

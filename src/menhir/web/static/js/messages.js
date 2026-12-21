@@ -9,6 +9,11 @@ export async function loadMessages(language) {
   for (const element of document.querySelectorAll("[data-message]")) {
     element.textContent = message(element.dataset.message);
   }
+  // Buttons that show only an icon still need a name for screen readers and a tooltip.
+  for (const element of document.querySelectorAll("[data-message-label]")) {
+    element.setAttribute("aria-label", message(element.dataset.messageLabel));
+    element.title = element.getAttribute("aria-label");
+  }
 }
 
 export function message(key, values = {}) {

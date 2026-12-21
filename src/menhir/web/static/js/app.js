@@ -23,7 +23,7 @@ let currentMap = null;
 async function start() {
   const settings = await readSettings();
   await loadMessages(settings.language);
-  connectSettingsDialog(settings);
+  connectSettingsDialog(settings, reportErrors);
   connectLayerPanel(layerPanel, settings.hidden_layer_groups, (visibleGroups, hiddenGroups) => {
     setVisibleGroups(currentMap, visibleGroups);
     reportErrors(() => rememberHiddenLayers(hiddenGroups));
@@ -45,6 +45,10 @@ async function start() {
       document.getElementById("maps-menu").hidePopover();
       reportErrors(() => exportPlaces(currentProject.id, button.dataset.exportFormat));
     });
+  }
+  // The × at the top of a panel does the same as the close button at its bottom.
+  for (const button of document.querySelectorAll("[data-closes]")) {
+    button.addEventListener("click", () => document.getElementById(button.dataset.closes).click());
   }
   onClick("cancel-build", () => removeAfterConfirmation(currentProject, "cancel_build"));
   onClick("delete-failed-map", () => removeAfterConfirmation(currentProject, "delete_map"));

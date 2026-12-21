@@ -94,12 +94,12 @@ def test_closing_removes_the_grid(page: Page, print_panel: Locator) -> None:
     page.get_by_text("Layers", exact=True).click()
     page.get_by_role("checkbox", name="Names").uncheck()
     page.get_by_text("Layers", exact=True).click()
-    print_panel.get_by_role("button", name="Close").click()
+    print_panel.get_by_role("button", name="Close", exact=True).click()
     map_without_grid = wait_for_still_picture(page, MAP_BESIDE_PANEL)
 
     page.get_by_role("button", name="Print atlas").click()
     expect(print_panel.get_by_text("Total:")).to_be_visible()
     assert wait_for_still_picture(page, MAP_BESIDE_PANEL) != map_without_grid
 
-    print_panel.get_by_role("button", name="Close").click()
+    print_panel.get_by_role("button", name="Close", exact=True).click()
     assert wait_for_still_picture(page, MAP_BESIDE_PANEL) == map_without_grid

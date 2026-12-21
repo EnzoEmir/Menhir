@@ -1,4 +1,5 @@
-import { saveSettings } from "./api.js";
+import { removeEverything, saveSettings } from "./api.js";
+import { confirmAction } from "./confirm-dialog.js";
 import { message } from "./messages.js";
 
 const dialog = document.getElementById("settings-dialog");
@@ -7,7 +8,7 @@ const languageSelect = document.getElementById("settings-language");
 
 let currentSettings = null;
 
-export function connectSettingsDialog(settings) {
+export function connectSettingsDialog(settings, reportErrors) {
   currentSettings = settings;
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -22,6 +23,31 @@ export function connectSettingsDialog(settings) {
     }
   });
   document.getElementById("close-settings").addEventListener("click", () => dialog.close());
+  document.getElementById("remove-everything").addEventListener("click", () => {
+    dialog.close();
+    reportErrors(removeAfterConfirmation);
+  });
+}
+
+async function removeAfterConfirmation() {
+  const isConfirmed = await confirmAction({
+    title: message("remove_everything.question"),
+    text: message("remove_everything.text"),
+    confirmLabel: message("remove_everything.confirm"),
+  });
+  if (!isConfirmed) {
+    return;
+  }
+  await removeEverything();
+  // The window closes by itself. A browser tab cannot, so it says what happened.
+  const farewell = document.createElement("main");
+  farewell.className = "farewell";
+  const title = document.createElement("h1");
+  title.textContent = message("remove_everything.done");
+  const text = document.createElement("p");
+  text.textContent = message("remove_everything.finish");
+  farewell.append(title, text);
+  document.body.replaceChildren(farewell);
 }
 
 export function openSettingsDialog() {

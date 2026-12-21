@@ -60,13 +60,27 @@
   font-weight: 400;
 }
 
-.delete-map {
+.delete-map,
+.close-panel {
   position: relative;
   width: 2.6rem;
 }
 
-.delete-map::before,
-.delete-map::after {
+/* A bin, so that it is not mistaken for the × that closes panels. */
+.delete-map::before {
+  position: absolute;
+  inset: calc(50% - 0.5rem) calc(50% - 0.5rem);
+  background: currentcolor;
+  content: "";
+  mask: url("/static/vendor/maki-8.2.0/waste-basket.svg") center / contain no-repeat;
+}
+
+.delete-map:hover {
+  color: var(--danger);
+}
+
+.close-panel::before,
+.close-panel::after {
   position: absolute;
   top: calc(50% - 1px);
   left: calc(50% - 0.45rem);
@@ -77,8 +91,37 @@
   transform: rotate(45deg);
 }
 
-.delete-map::after {
+.close-panel::after {
   transform: rotate(-45deg);
+}
+
+/* Stays at the top while the panel scrolls, so that it can always be closed. */
+.panel-header {
+  position: sticky;
+  top: -1rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: -1rem -1rem 0.75rem;
+  padding: 1rem 1rem 0.25rem;
+  background: var(--panel);
+}
+
+.side-panel .panel-header h2 {
+  margin: 0;
+}
+
+.close-panel {
+  flex: none;
+  min-height: 2.4rem;
+  border-color: transparent;
+  background: none;
+}
+
+.close-panel:hover {
+  background: var(--stone);
 }
 
 .layer-panel {
@@ -504,4 +547,31 @@ dialog label[for],
 
 .pdf p:empty {
   display: none;
+}
+
+.remove-everything {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--panel-edge);
+}
+
+.remove-everything p {
+  margin: 0 0 0.75rem;
+}
+
+/* Quieter than the confirm button that follows it, which does the deleting. */
+.remove-everything button.danger {
+  background: none;
+  color: var(--danger);
+}
+
+.remove-everything button.danger:hover {
+  background: var(--danger);
+  color: var(--sign-white);
+}
+
+.farewell {
+  max-width: 32rem;
+  margin: 20vh auto 0;
+  padding: 0 1.5rem;
 }
