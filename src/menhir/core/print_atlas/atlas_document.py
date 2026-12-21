@@ -1,14 +1,15 @@
 from dataclasses import asdict
 from typing import Any
 
-from menhir.core.models import MapProject
+from menhir.core.models import MapProject, Point
 from menhir.core.print_atlas.coordinate_grid import CoordinateGrid
 from menhir.core.print_atlas.page_grid import PageLayout
+from menhir.core.print_atlas.places_index import places_index_of
 from menhir.core.print_atlas.sheets import Sheet, SheetIndex, atlas_area_of
 
 
 def build_atlas_data(
-    map_project: MapProject, sheet_index: SheetIndex, sheets: list[Sheet]
+    map_project: MapProject, sheet_index: SheetIndex, sheets: list[Sheet], points: list[Point]
 ) -> dict[str, Any]:
     """Everything the atlas document page needs to lay out the pages around the map images."""
     grid = CoordinateGrid(atlas_area_of(map_project.bounding_box, sheets))
@@ -35,6 +36,7 @@ def build_atlas_data(
             }
             for sheet in sheets
         ],
+        "places": [asdict(entry) for entry in places_index_of(points, sheets, grid)],
     }
 
 

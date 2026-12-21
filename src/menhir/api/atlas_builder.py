@@ -11,6 +11,7 @@ from menhir.core import database
 from menhir.core.app_directories import AppDirectories
 from menhir.core.print_atlas import renderer
 from menhir.core.print_atlas.atlas_plan import plan_atlas
+from menhir.core.print_atlas.places_index import printed_points
 from menhir.core.print_atlas.renderer import PrintBrowserError
 from menhir.core.print_atlas.sheets import sheets_of
 
@@ -86,6 +87,8 @@ class AtlasBuilder:
             with database.open_database(self._directories.database_file) as connection:
                 map_project = database.get_map_project(connection, job.map_project_id)
                 print_areas = database.list_print_areas(connection, job.map_project_id)
+                points = database.list_points(connection, job.map_project_id)
+                settings = database.read_settings(connection)
             planned_areas = plan_atlas(print_areas)
             sheets = sheets_of(planned_areas)
             if map_project is None or not sheets:
@@ -99,6 +102,7 @@ class AtlasBuilder:
                 server_address,
                 map_project,
                 planned_areas,
+                printed_points(points, settings.hidden_layer_groups),
                 self._directories.atlas_file(map_project.id),
                 lambda drawn_sheets: setattr(job, "drawn_sheets", drawn_sheets),
                 job.stop_if_cancelled,

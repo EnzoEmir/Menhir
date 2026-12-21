@@ -80,7 +80,7 @@ def test_atlas_data_has_the_grid_and_neighbors_of_each_sheet() -> None:
     sheets = sheets_of(planned_areas)
     columns = planned_areas[0].grid.columns if planned_areas[0].grid else 0
 
-    atlas = build_atlas_data(map_project, sheet_index_of(TOWN, planned_areas), sheets)
+    atlas = build_atlas_data(map_project, sheet_index_of(TOWN, planned_areas), sheets, [])
 
     first_sheet = atlas["sheets"][0]
     assert atlas["map_name"] == "Stonefield"
