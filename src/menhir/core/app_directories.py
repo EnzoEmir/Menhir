@@ -31,6 +31,10 @@ class AppDirectories:
         return self.data / "cache" / "planetiler"
 
     @property
+    def print_browser(self) -> Path:
+        return self.tools / "playwright"
+
+    @property
     def window_storage(self) -> Path:
         return self.data / "window"
 
@@ -46,3 +50,6 @@ class AppDirectories:
 
     def tiles_file(self, map_project_id: int) -> Path:
         return self.map_directory(map_project_id) / "map.pmtiles"
+
+    def atlas_file(self, map_project_id: int) -> Path:
+        return self.map_directory(map_project_id) / "atlas.pdf"

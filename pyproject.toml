@@ -9,6 +9,7 @@ dependencies = [
     "fastapi==0.168.3",
     "httpx2==2.18.1",
     "osmium==4.4.0",
+    "playwright==1.66.1",
     "pywebview==6.2.1 ; sys_platform == 'win32'",
     "shapely==2.2.0",
     "uvicorn==0.58.0",
@@ -19,7 +20,6 @@ menhir = "menhir.desktop:main"
 
 [dependency-groups]
 dev = [
-    "playwright==1.66.1",
     "pytest==9.2.0",
     "ruff==0.17.8",
 ]

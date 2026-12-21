@@ -25,9 +25,6 @@ Stored in `src/menhir/web/static/vendor/`, each one next to its license file.
 | [packaging](https://github.com/pypa/packaging) | Apache-2.0 OR BSD-2-Clause | pytest dependency |
 | [pluggy](https://github.com/pytest-dev/pluggy) | MIT | pytest dependency |
 | [Pygments](https://github.com/pygments/pygments) | BSD-2-Clause | pytest dependency |
-| [Playwright](https://github.com/microsoft/playwright-python) | Apache-2.0 | Interface tests |
-| [greenlet](https://github.com/python-greenlet/greenlet) | MIT AND PSF-2.0 | Playwright dependency |
-| [Chromium](https://www.chromium.org/) | BSD-3-Clause | Interface tests, downloaded by Playwright |
 | [actions/checkout](https://github.com/actions/checkout) | MIT | Continuous integration |
 | [setup-uv](https://github.com/astral-sh/setup-uv) | MIT | Continuous integration |
 
@@ -66,6 +63,8 @@ Stored in `src/menhir/web/static/vendor/`, each one next to its license file.
 | [pycparser](https://github.com/eliben/pycparser) | BSD-3-Clause | pywebview dependency |
 | [bottle](https://github.com/bottlepy/bottle) | MIT | pywebview dependency |
 | [proxy_tools](https://github.com/jtushman/proxy_tools) | MIT | pywebview dependency |
+| [Playwright](https://github.com/microsoft/playwright-python) | Apache-2.0 | Drawing the atlas sheets, and interface tests |
+| [greenlet](https://github.com/python-greenlet/greenlet) | MIT AND PSF-2.0 | Playwright dependency |
 
 ## External tools
 
@@ -75,6 +74,7 @@ Downloaded from their official releases into `tools/` and run as separate progra
 | --- | --- | --- |
 | [Eclipse Temurin](https://adoptium.net/) (Java runtime) | GPL-2.0 with Classpath Exception | Running Planetiler |
 | [Planetiler](https://github.com/onthegomap/planetiler) | Apache-2.0 | Vector map generation |
+| [Chromium](https://www.chromium.org/) headless shell | BSD-3-Clause | Drawing the atlas sheets and making the PDF, downloaded by Playwright on first use |
 
 ## Online services
 
