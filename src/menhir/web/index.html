@@ -17,7 +17,10 @@
     </h1>
     <div id="maps-menu" class="maps-menu" popover>
       <ul id="maps-list"></ul>
-      <button type="button" class="primary" data-action="new-map" data-message="maps.new"></button>
+      <div class="buttons">
+        <button type="button" class="primary" data-action="new-map" data-message="maps.new"></button>
+        <button type="button" id="open-settings" data-message="maps.settings"></button>
+      </div>
     </div>
 
     <main>
@@ -72,7 +75,7 @@
         <label><input type="checkbox" name="layer-group" value="water" checked> <span data-message="layers.water"></span></label>
         <label><input type="checkbox" name="layer-group" value="green" checked> <span data-message="layers.green"></span></label>
         <label><input type="checkbox" name="layer-group" value="metro" checked> <span data-message="layers.metro"></span></label>
-        <label><input type="checkbox" name="layer-group" value="boundaries"> <span data-message="layers.boundaries"></span></label>
+        <label><input type="checkbox" name="layer-group" value="boundaries" checked> <span data-message="layers.boundaries"></span></label>
       </fieldset>
     </details>
 
@@ -209,6 +212,24 @@
       <form method="dialog" class="buttons">
         <button value="confirm" class="danger" id="confirm-button"></button>
         <button value="cancel" data-message="dialog.back" autofocus></button>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <h2 id="settings-title" data-message="settings.title"></h2>
+      <form id="settings-form">
+        <div class="field">
+          <label for="settings-language" data-message="settings.language"></label>
+          <select id="settings-language">
+            <option value="en" lang="en">English</option>
+            <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
+          </select>
+        </div>
+        <p id="settings-notice" class="form-error" role="alert"></p>
+        <div class="buttons">
+          <button type="submit" class="primary" data-message="settings.save"></button>
+          <button type="button" id="close-settings" data-message="dialog.back"></button>
+        </div>
       </form>
     </dialog>
 

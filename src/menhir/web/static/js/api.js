@@ -52,7 +52,10 @@ export function acceptPlaces(mapId, places) {
   return send("POST", `/api/maps/${mapId}/accepted-places`, places);
 }
 
-export function searchCities(name) {
-  const parameters = new URLSearchParams({ name, language: navigator.language });
+export const readSettings = () => send("GET", "/api/settings");
+export const saveSettings = (settings) => send("PUT", "/api/settings", settings);
+
+export function searchCities(name, language) {
+  const parameters = new URLSearchParams({ name, language });
   return send("GET", `/api/cities?${parameters}`);
 }

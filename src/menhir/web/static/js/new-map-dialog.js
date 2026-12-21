@@ -1,5 +1,5 @@
 import { createMap, searchCities } from "./api.js";
-import { message } from "./messages.js";
+import { language, message } from "./messages.js";
 
 const dialog = document.getElementById("new-map-dialog");
 const searchForm = document.getElementById("city-search");
@@ -47,7 +47,7 @@ export function openNewMapDialog() {
 async function showSearchResults() {
   showMapForm(false);
   notice.textContent = message("new_map.searching");
-  foundCities = await searchCities(cityInput.value);
+  foundCities = await searchCities(cityInput.value, language());
   if (foundCities.length === 0) {
     notice.textContent = message("new_map.no_results");
     return;

@@ -1,4 +1,5 @@
 import * as maplibregl from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
+import { message } from "./messages.js";
 import {
   PLACE_LAYER_IDS,
   belongsToVisibleGroups,
@@ -27,6 +28,11 @@ export function showMap(container, mapProject, visibleGroups) {
     dragRotate: false,
     pitchWithRotate: false,
     attributionControl: { compact: false },
+    locale: {
+      "NavigationControl.ZoomIn": message("map.zoom_in"),
+      "NavigationControl.ZoomOut": message("map.zoom_out"),
+      "AttributionControl.ToggleAttribution": message("map.attribution"),
+    },
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");

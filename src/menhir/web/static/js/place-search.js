@@ -1,5 +1,5 @@
 import { acceptPlaces, searchPlaces } from "./api.js";
-import { message } from "./messages.js";
+import { formatNumber, message } from "./messages.js";
 import { createDetails } from "./place-categories.js";
 import { onPinClick, showFoundPlaces } from "./places-layer.js";
 
@@ -178,7 +178,7 @@ function itemOf(foundPlace) {
 
 function createResultItem(foundPlace) {
   const { details, distance_km: distance, address } = foundPlace;
-  const distanceText = message("search.distance", { distance: distance.toFixed(1) });
+  const distanceText = message("search.distance", { distance: formatNumber(distance, 1) });
 
   const showButton = createButton("show-result", details.name, () => {
     select(foundPlace);

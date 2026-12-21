@@ -1,4 +1,4 @@
-import { deleteMap, listMaps, retryBuild } from "./api.js";
+import { deleteMap, listMaps, readSettings, retryBuild } from "./api.js";
 import { followBuild } from "./build-view.js";
 import { confirmAction } from "./confirm-dialog.js";
 import { connectLayerPanel, readVisibleGroups } from "./layer-panel.js";
@@ -6,6 +6,11 @@ import { setVisibleGroups, showMap } from "./map-view.js";
 import { showMapsMenu } from "./maps-menu.js";
 import { loadMessages, message } from "./messages.js";
 import { connectNewMapDialog, openNewMapDialog } from "./new-map-dialog.js";
+import {
+  connectSettingsDialog,
+  openSettingsDialog,
+  rememberHiddenLayers,
+} from "./settings-dialog.js";
 import { closePlaces, connectPlaces, openPlaces } from "./places.js";
 
 const VIEW_IDS = ["map", "welcome", "build", "build-failure"];
@@ -15,8 +20,17 @@ let currentProject = null;
 let currentMap = null;
 
 async function start() {
-  await loadMessages("en");
-  connectLayerPanel(layerPanel, (visibleGroups) => setVisibleGroups(currentMap, visibleGroups));
+  const settings = await readSettings();
+  await loadMessages(settings.language);
+  connectSettingsDialog(settings);
+  connectLayerPanel(layerPanel, settings.hidden_layer_groups, (visibleGroups, hiddenGroups) => {
+    setVisibleGroups(currentMap, visibleGroups);
+    reportErrors(() => rememberHiddenLayers(hiddenGroups));
+  });
+  document.getElementById("open-settings").addEventListener("click", () => {
+    document.getElementById("maps-menu").hidePopover();
+    openSettingsDialog();
+  });
   connectPlaces(reportErrors);
   connectNewMapDialog((mapProject) => reportErrors(() => openProject(mapProject)));
   for (const button of document.querySelectorAll("[data-action=new-map]")) {
