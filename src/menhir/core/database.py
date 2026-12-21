@@ -1,5 +1,6 @@
 """The only module that contains SQL. Everything else calls the functions below."""
 
+import json
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from menhir.core.models import (
     AcceptedPlace,
+    AppSettings,
     BoundingBox,
     MapProject,
     MapStatus,
@@ -47,6 +49,12 @@ MIGRATIONS = (
         updated_at TEXT NOT NULL,
         UNIQUE (map_project_id, osm_id),
         CHECK ((source = 'osm') = (osm_id IS NOT NULL))
+    ) STRICT;
+    """,
+    """
+    CREATE TABLE settings (
+        name TEXT PRIMARY KEY,
+        value TEXT NOT NULL
     ) STRICT;
     """,
 )
@@ -230,6 +238,36 @@ def move_point(
 def delete_point(connection: sqlite3.Connection, point_id: int) -> None:
     with connection:
         connection.execute("DELETE FROM points WHERE id = ?", (point_id,))
+
+
+def read_settings(connection: sqlite3.Connection) -> AppSettings:
+    """Return the saved settings, with the defaults for the ones never saved."""
+    saved_values = {
+        name: json.loads(value)
+        for name, value in connection.execute("SELECT name, value FROM settings")
+    }
+    defaults = AppSettings()
+    return AppSettings(
+        language=saved_values.get("language", defaults.language),
+        hidden_layer_groups=tuple(
+            saved_values.get("hidden_layer_groups", defaults.hidden_layer_groups)
+        ),
+    )
+
+
+def save_settings(connection: sqlite3.Connection, settings: AppSettings) -> None:
+    values = {
+        "language": settings.language,
+        "hidden_layer_groups": list(settings.hidden_layer_groups),
+    }
+    with connection:
+        connection.executemany(
+            """
+            INSERT INTO settings (name, value) VALUES (?, ?)
+            ON CONFLICT (name) DO UPDATE SET value = excluded.value
+            """,
+            [(name, json.dumps(value)) for name, value in values.items()],
+        )
 
 
 def _upgrade_schema(connection: sqlite3.Connection) -> None:

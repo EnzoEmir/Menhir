@@ -16,6 +16,16 @@ class PointSource(StrEnum):
     OSM = "osm"
 
 
+LANGUAGES = ("en", "pt-BR")
+
+
+@dataclass(frozen=True)
+class AppSettings:
+    language: str = "en"
+    # Saved as the hidden ones, so that groups added later start visible.
+    hidden_layer_groups: tuple[str, ...] = ("boundaries",)
+
+
 @dataclass(frozen=True)
 class BoundingBox:
     south: float
