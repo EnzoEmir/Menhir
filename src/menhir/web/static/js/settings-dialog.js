@@ -30,6 +30,15 @@ export function openSettingsDialog() {
   dialog.showModal();
 }
 
+export function currentPrintStyle() {
+  return currentSettings.print_style;
+}
+
+export async function rememberPrintStyle(printStyle) {
+  currentSettings = { ...currentSettings, print_style: printStyle };
+  await saveSettings(currentSettings);
+}
+
 // Keeps the layers that the person turned off, to show the map the same way next time.
 export async function rememberHiddenLayers(hiddenLayerGroups) {
   currentSettings = { ...currentSettings, hidden_layer_groups: hiddenLayerGroups };

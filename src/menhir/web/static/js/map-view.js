@@ -1,7 +1,9 @@
 import * as maplibregl from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { message } from "./messages.js";
+import { PATTERN_IDS, drawPattern } from "./print-patterns.js";
 import {
   PLACE_LAYER_IDS,
+  THEMES,
   belongsToVisibleGroups,
   createMapStyle,
   createPlaceFilter,
@@ -39,9 +41,42 @@ export function showMap(container, mapProject, visibleGroups) {
     },
   });
   map.touchZoomRotate.disableRotation();
+  // Ready before the black and white theme needs them, since no layer can wait for an image.
+  map.once("style.load", () => {
+    for (const patternId of PATTERN_IDS) {
+      const { pixels, pixelRatio } = drawPattern(patternId);
+      map.addImage(patternId, pixels, { pixelRatio });
+    }
+  });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 160 }));
   return map;
+}
+
+// Changes the colors without reloading the map, which would lose the pins drawn on it.
+export function useTheme(map, themeName) {
+  if (!map.isStyleLoaded()) {
+    map.once("idle", () => useTheme(map, themeName));
+    return;
+  }
+  const layersOfEveryTheme = Object.keys(THEMES).map(
+    (name) => createMapStyle("", new Set(), name).layers,
+  );
+  const themedLayers = createMapStyle("", new Set(), themeName).layers;
+  for (const [position, themedLayer] of themedLayers.entries()) {
+    // A property used by another theme, like a pattern, must be removed when it is not used here.
+    const paintNames = new Set(
+      layersOfEveryTheme.flatMap((layers) => Object.keys(layers[position].paint ?? {})),
+    );
+    for (const paintName of paintNames) {
+      map.setPaintProperty(themedLayer.id, paintName, themedLayer.paint?.[paintName]);
+    }
+    for (const [layoutName, value] of Object.entries(themedLayer.layout ?? {})) {
+      if (layoutName !== "visibility") {
+        map.setLayoutProperty(themedLayer.id, layoutName, value);
+      }
+    }
+  }
 }
 
 export function setVisibleGroups(map, visibleGroups) {

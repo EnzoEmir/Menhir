@@ -177,6 +177,14 @@
     <section id="print-panel" class="side-panel" aria-labelledby="print-title" hidden>
       <h2 id="print-title" data-message="print.open"></h2>
       <p data-message="print.intro"></p>
+      <div class="print-field">
+        <label for="print-style" data-message="print.style"></label>
+        <select id="print-style">
+          <option value="ink_saving" data-message="print.style.ink_saving"></option>
+          <option value="black_and_white" data-message="print.style.black_and_white"></option>
+        </select>
+      </div>
+      <p class="hint" data-message="print.style.hint"></p>
       <section aria-labelledby="overview-title">
         <h3 id="overview-title" data-message="print.overview"></h3>
         <p class="hint" data-message="print.overview.hint"></p>

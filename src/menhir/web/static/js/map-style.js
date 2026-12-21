@@ -2,12 +2,13 @@ const ATTRIBUTION =
   '<a href="https://www.openmaptiles.org/" target="_blank">© OpenMapTiles</a> ' +
   '<a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>';
 
-const COLORS = {
+const SCREEN_THEME = {
   land: "#edefeb",
   builtUpArea: "#e4e6e1",
   grass: "#dbe7d0",
   wood: "#c8dabb",
   water: "#a9cdd8",
+  waterEdge: "#a9cdd8",
   waterName: "#2f6173",
   building: "#d6d8d2",
   minorRoad: "#ffffff",
@@ -20,9 +21,60 @@ const COLORS = {
   path: "#9a8f7c",
   railway: "#868c88",
   metro: "#6b3fa0",
+  metroDashes: [1, 0],
   boundary: "#8a5674",
   text: "#27312e",
   textHalo: "#f8f9f6",
+  pin: "pin",
+  patterns: {},
+};
+
+// Paper is white, so ink goes only where it helps to find the way.
+const INK_SAVING_THEME = {
+  ...SCREEN_THEME,
+  land: "#ffffff",
+  builtUpArea: "#ffffff",
+  grass: "#f4f9f0",
+  wood: "#e9f3e1",
+  water: "#e8f3f8",
+  waterEdge: "#4f93b0",
+  waterName: "#1f4f61",
+  building: "rgba(0, 0, 0, 0)",
+  minorRoadEdge: "#8f9592",
+  mainRoadEdge: "#86651c",
+  highwayEdge: "#744a05",
+  path: "#7a7a7a",
+  railway: "#555555",
+  boundary: "#6e6e6e",
+  text: "#000000",
+  textHalo: "#ffffff",
+};
+
+// Shades of gray look alike on a cheap printer or a photocopy, so patterns tell areas apart.
+const BLACK_AND_WHITE_THEME = {
+  ...INK_SAVING_THEME,
+  water: "#ffffff",
+  waterEdge: "#000000",
+  waterName: "#000000",
+  secondaryRoad: "#ffffff",
+  primaryRoad: "#ffffff",
+  highway: "#b4b4b4",
+  minorRoadEdge: "#4d4d4d",
+  mainRoadEdge: "#000000",
+  highwayEdge: "#000000",
+  path: "#4d4d4d",
+  railway: "#000000",
+  metro: "#000000",
+  metroDashes: [2, 1],
+  boundary: "#000000",
+  pin: "monoPin",
+  patterns: { water: "pattern-lines", grass: "pattern-dots", wood: "pattern-dense-dots" },
+};
+
+export const THEMES = {
+  screen: SCREEN_THEME,
+  ink_saving: INK_SAVING_THEME,
+  black_and_white: BLACK_AND_WHITE_THEME,
 };
 
 const RAMP_WIDTH_RATIO = 0.55;
@@ -56,24 +108,24 @@ const ROAD_CLASSES = [
     classes: ["secondary"],
     minzoom: 9,
     widths: { 9: 0.5, 14: 4, 18: 24 },
-    fill: COLORS.secondaryRoad,
-    edge: COLORS.mainRoadEdge,
+    fill: "secondaryRoad",
+    edge: "mainRoadEdge",
   },
   {
     name: "primary",
     classes: ["primary"],
     minzoom: 8,
     widths: { 8: 0.6, 14: 4.5, 18: 27 },
-    fill: COLORS.primaryRoad,
-    edge: COLORS.mainRoadEdge,
+    fill: "primaryRoad",
+    edge: "mainRoadEdge",
   },
   {
     name: "highway",
     classes: ["motorway", "trunk"],
     minzoom: 5,
     widths: { 5: 0.5, 10: 1.8, 14: 5.5, 18: 30 },
-    fill: COLORS.highway,
-    edge: COLORS.highwayEdge,
+    fill: "highway",
+    edge: "highwayEdge",
   },
 ];
 
@@ -88,7 +140,7 @@ export function createPlaceFilter(visibleGroups) {
   return ["in", ["get", "group"], ["literal", [...visibleGroups]]];
 }
 
-export function createMapStyle(tilesUrl, visibleGroups) {
+export function createMapStyle(tilesUrl, visibleGroups, themeName = "screen") {
   return {
     version: 8,
     sources: {
@@ -99,7 +151,7 @@ export function createMapStyle(tilesUrl, visibleGroups) {
       "atlas-page-numbers": NO_PINS,
       "drawn-area": NO_PINS,
     },
-    layers: createLayers(visibleGroups).map((layer) => ({
+    layers: createLayers(visibleGroups, THEMES[themeName]).map((layer) => ({
       ...layer,
       layout: {
         ...layer.layout,
@@ -109,37 +161,43 @@ export function createMapStyle(tilesUrl, visibleGroups) {
   };
 }
 
-function createLayers(visibleGroups) {
+function createLayers(visibleGroups, theme) {
   return [
-    { id: "land", type: "background", paint: { "background-color": COLORS.land } },
-    builtUpAreaLayer(),
-    ...inGroups(["green"], greenAreaLayers()),
-    ...inGroups(["water"], waterLayers()),
-    buildingLayer(),
+    { id: "land", type: "background", paint: { "background-color": theme.land } },
+    builtUpAreaLayer(theme),
+    ...inGroups(["green"], greenAreaLayers(theme)),
+    ...inGroups(["water"], waterLayers(theme)),
+    buildingLayer(theme),
     ...inGroups(["streets"], [
-      pathLayer(),
-      ...ROAD_CLASSES.map(roadTunnelLayer),
-      ...ROAD_CLASSES.map(roadEdgeLayer),
-      ...ROAD_CLASSES.map(roadFillLayer),
-      railwayLayer(),
+      pathLayer(theme),
+      ...ROAD_CLASSES.map((road) => roadTunnelLayer(road, theme)),
+      ...ROAD_CLASSES.map((road) => roadEdgeLayer(road, theme)),
+      ...ROAD_CLASSES.map((road) => roadFillLayer(road, theme)),
+      railwayLayer(theme),
     ]),
-    ...inGroups(["boundaries"], [boundaryLayer()]),
-    ...inGroups(["metro"], metroLayers()),
-    ...inGroups(["names", "water"], waterNameLayers()),
-    ...inGroups(["names", "streets"], streetNameLayers()),
-    ...inGroups(["names", "metro"], [metroStationNameLayer()]),
-    ...inGroups(["names"], placeNameLayers()),
-    ...pinLayers("place", "places").map((layer) => ({
+    ...inGroups(["boundaries"], [boundaryLayer(theme)]),
+    ...inGroups(["metro"], metroLayers(theme)),
+    ...inGroups(["names", "water"], waterNameLayers(theme)),
+    ...inGroups(["names", "streets"], streetNameLayers(theme)),
+    ...inGroups(["names", "metro"], [metroStationNameLayer(theme)]),
+    ...inGroups(["names"], placeNameLayers(theme)),
+    ...pinLayers("place", "places", theme).map((layer) => ({
       ...layer,
       filter: createPlaceFilter(visibleGroups),
     })),
-    ...foundPlaceLayers(),
-    ...atlasLayers(),
+    ...foundPlaceLayers(theme),
+    ...atlasLayers(theme),
   ];
 }
 
 function inGroups(groups, layers) {
   return layers.map((layer) => ({ ...layer, metadata: { groups } }));
+}
+
+// A plain color, or a pattern in the black and white theme.
+function areaPaint(theme, area) {
+  const pattern = theme.patterns[area];
+  return pattern ? { "fill-pattern": pattern } : { "fill-color": theme[area] };
 }
 
 function cityLayer(id, type, sourceLayer, properties) {
@@ -155,61 +213,66 @@ function widthByZoom(widths) {
   return ["interpolate", ["exponential", 1.5], ["zoom"], ...stops];
 }
 
-function builtUpAreaLayer() {
+function builtUpAreaLayer(theme) {
   return cityLayer("built-up-area", "fill", "landuse", {
     filter: hasClass("residential", "commercial", "industrial", "retail"),
-    paint: { "fill-color": COLORS.builtUpArea },
+    paint: { "fill-color": theme.builtUpArea },
   });
 }
 
-function greenAreaLayers() {
+function greenAreaLayers(theme) {
   return [
     cityLayer("grass", "fill", "landcover", {
       filter: hasClass("grass", "farmland", "wetland"),
-      paint: { "fill-color": COLORS.grass },
+      paint: areaPaint(theme, "grass"),
     }),
     cityLayer("park", "fill", "park", {
-      paint: { "fill-color": COLORS.wood, "fill-opacity": 0.5 },
+      paint: { ...areaPaint(theme, "wood"), "fill-opacity": 0.5 },
     }),
     cityLayer("wood", "fill", "landcover", {
       filter: hasClass("wood"),
-      paint: { "fill-color": COLORS.wood },
+      paint: areaPaint(theme, "wood"),
     }),
   ];
 }
 
-function waterLayers() {
+function waterLayers(theme) {
   return [
     cityLayer("river", "line", "waterway", {
       filter: ["!", IS_TUNNEL],
       paint: {
-        "line-color": COLORS.water,
+        "line-color": theme.waterEdge,
         "line-width": widthByZoom({ 9: 0.5, 14: 2, 18: 8 }),
       },
     }),
+    // Covers the rivers that run inside lakes, which the lines of the pattern would let through.
     cityLayer("water", "fill", "water", {
       filter: ["!", IS_TUNNEL],
-      paint: { "fill-color": COLORS.water },
+      paint: { "fill-color": theme.water, "fill-outline-color": theme.waterEdge },
+    }),
+    cityLayer("water-pattern", "fill", "water", {
+      filter: ["!", IS_TUNNEL],
+      paint: theme.patterns.water ? areaPaint(theme, "water") : { "fill-opacity": 0 },
     }),
   ];
 }
 
-function buildingLayer() {
+function buildingLayer(theme) {
   return cityLayer("building", "fill", "building", {
     minzoom: 14,
     paint: {
-      "fill-color": COLORS.building,
+      "fill-color": theme.building,
       "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 1],
     },
   });
 }
 
-function pathLayer() {
+function pathLayer(theme) {
   return cityLayer("path", "line", "transportation", {
     minzoom: 15,
     filter: hasClass("path", "track"),
     paint: {
-      "line-color": COLORS.path,
+      "line-color": theme.path,
       "line-width": widthByZoom({ 15: 0.8, 18: 2 }),
       "line-dasharray": [3, 2],
     },
@@ -233,48 +296,49 @@ function roadWidth(widths, extraWidth) {
   return ["interpolate", ["exponential", 1.5], ["zoom"], ...stops];
 }
 
-function roadTunnelLayer(road) {
+function roadTunnelLayer(road, theme) {
   return roadLayer(road, `road-${road.name}-tunnel`, IS_TUNNEL, {
-    "line-color": road.edge ?? COLORS.minorRoadEdge,
+    "line-color": theme[road.edge ?? "minorRoadEdge"],
     "line-opacity": TUNNEL_OPACITY,
   });
 }
 
-function roadEdgeLayer(road) {
-  const color = road.edge ?? COLORS.minorRoadEdge;
+function roadEdgeLayer(road, theme) {
+  const color = theme[road.edge ?? "minorRoadEdge"];
   return roadLayer(road, `road-${road.name}-edge`, ["!", IS_TUNNEL], { "line-color": color }, 1.4);
 }
 
-function roadFillLayer(road) {
-  const color = road.fill ?? COLORS.minorRoad;
+function roadFillLayer(road, theme) {
+  const color = theme[road.fill ?? "minorRoad"];
   return roadLayer(road, `road-${road.name}`, ["!", IS_TUNNEL], { "line-color": color });
 }
 
-function railwayLayer() {
+function railwayLayer(theme) {
   return cityLayer("railway", "line", "transportation", {
     filter: ["all", hasClass("rail", "transit"), ["!", IS_METRO]],
     paint: {
-      "line-color": COLORS.railway,
+      "line-color": theme.railway,
       "line-width": widthByZoom({ 10: 0.8, 14: 1.6, 18: 4 }),
       "line-dasharray": [4, 2],
     },
   });
 }
 
-function metroLayers() {
+function metroLayers(theme) {
   return [
     cityLayer("metro-line", "line", "transportation", {
       filter: ["all", hasClass("rail", "transit"), IS_METRO],
       paint: {
-        "line-color": COLORS.metro,
+        "line-color": theme.metro,
         "line-width": widthByZoom({ 10: 1.5, 14: 2.5, 18: 5 }),
+        "line-dasharray": theme.metroDashes,
       },
     }),
     cityLayer("metro-station", "circle", "poi", {
       filter: ["all", hasClass("railway"), IS_METRO],
       paint: {
-        "circle-color": COLORS.textHalo,
-        "circle-stroke-color": COLORS.metro,
+        "circle-color": theme.textHalo,
+        "circle-stroke-color": theme.metro,
         "circle-radius": widthByZoom({ 12: 2.5, 16: 6 }),
         "circle-stroke-width": widthByZoom({ 12: 1.8, 16: 3.5 }),
       },
@@ -282,18 +346,18 @@ function metroLayers() {
   ];
 }
 
-function boundaryLayer() {
+function boundaryLayer(theme) {
   return cityLayer("boundary", "line", "boundary", {
     filter: ["<=", ["get", "admin_level"], 8],
     paint: {
-      "line-color": COLORS.boundary,
+      "line-color": theme.boundary,
       "line-width": widthByZoom({ 8: 0.8, 14: 1.8 }),
       "line-dasharray": [5, 2, 1, 2],
     },
   });
 }
 
-function nameLayer(id, sourceLayer, { font, size, color = COLORS.text, layout, ...properties }) {
+function nameLayer(id, sourceLayer, theme, { font, size, color = theme.text, layout, ...properties }) {
   return cityLayer(id, "symbol", sourceLayer, {
     ...properties,
     layout: {
@@ -305,39 +369,39 @@ function nameLayer(id, sourceLayer, { font, size, color = COLORS.text, layout, .
     },
     paint: {
       "text-color": color,
-      "text-halo-color": COLORS.textHalo,
+      "text-halo-color": theme.textHalo,
       "text-halo-width": 1.4,
     },
   });
 }
 
-function waterNameLayers() {
+function waterNameLayers(theme) {
   return [
-    nameLayer("water-name", "water_name", {
+    nameLayer("water-name", "water_name", theme, {
       font: FONTS.italic,
       size: 13,
-      color: COLORS.waterName,
+      color: theme.waterName,
     }),
-    nameLayer("river-name", "waterway", {
+    nameLayer("river-name", "waterway", theme, {
       minzoom: 13,
       font: FONTS.italic,
       size: 12,
-      color: COLORS.waterName,
+      color: theme.waterName,
       layout: ALONG_LINE,
     }),
   ];
 }
 
-function streetNameLayers() {
+function streetNameLayers(theme) {
   return [
-    nameLayer("minor-road-name", "transportation_name", {
+    nameLayer("minor-road-name", "transportation_name", theme, {
       minzoom: 14,
       filter: hasClass("minor", "service", "tertiary"),
       font: FONTS.regular,
       size: ["interpolate", ["linear"], ["zoom"], 14, 11, 18, 15],
       layout: ALONG_LINE,
     }),
-    nameLayer("main-road-name", "transportation_name", {
+    nameLayer("main-road-name", "transportation_name", theme, {
       minzoom: 12,
       filter: hasClass("secondary", "primary", "trunk", "motorway"),
       font: FONTS.medium,
@@ -347,26 +411,26 @@ function streetNameLayers() {
   ];
 }
 
-function metroStationNameLayer() {
-  return nameLayer("metro-station-name", "poi", {
+function metroStationNameLayer(theme) {
+  return nameLayer("metro-station-name", "poi", theme, {
     minzoom: 13,
     filter: ["all", hasClass("railway"), IS_METRO],
     font: FONTS.medium,
     size: 12,
-    color: COLORS.metro,
+    color: theme.metro,
     layout: { "text-anchor": "left", "text-offset": [0.8, 0.1] },
   });
 }
 
-function placeNameLayers() {
+function placeNameLayers(theme) {
   return [
-    nameLayer("neighborhood-name", "place", {
+    nameLayer("neighborhood-name", "place", theme, {
       minzoom: 12,
       filter: hasClass("suburb", "quarter", "neighbourhood", "hamlet", "isolated_dwelling"),
       font: FONTS.medium,
       size: 13,
     }),
-    nameLayer("city-name", "place", {
+    nameLayer("city-name", "place", theme, {
       maxzoom: 15,
       filter: hasClass("city", "town", "village"),
       font: FONTS.bold,
@@ -384,17 +448,17 @@ function placeNameLayers() {
   ];
 }
 
-function foundPlaceLayers() {
+function foundPlaceLayers(theme) {
   const opacity = ["case", ["get", "isSelected"], 1, FOUND_PLACE_OPACITY];
-  const [pinLayer, foundNameLayer] = pinLayers("found-place", "found-places");
+  const [pinLayer, foundNameLayer] = pinLayers("found-place", "found-places", theme);
   return [
     { ...pinLayer, paint: { "icon-opacity": opacity } },
     { ...foundNameLayer, paint: { ...foundNameLayer.paint, "text-opacity": opacity } },
   ];
 }
 
-function atlasLayers() {
-  const levelColor = ["match", ["get", "level"], "regional", COLORS.highwayEdge, COLORS.metro];
+function atlasLayers(theme) {
+  const levelColor = ["match", ["get", "level"], "regional", theme.highwayEdge, theme.metro];
   return [
     {
       id: "atlas-page-outline",
@@ -417,7 +481,7 @@ function atlasLayers() {
       },
       paint: {
         "text-color": levelColor,
-        "text-halo-color": COLORS.textHalo,
+        "text-halo-color": theme.textHalo,
         "text-halo-width": 2,
       },
     },
@@ -425,19 +489,19 @@ function atlasLayers() {
       id: "drawn-area",
       type: "fill",
       source: "drawn-area",
-      paint: { "fill-color": COLORS.metro, "fill-opacity": 0.15, "fill-outline-color": COLORS.metro },
+      paint: { "fill-color": theme.metro, "fill-opacity": 0.15, "fill-outline-color": theme.metro },
     },
   ];
 }
 
-function pinLayers(idPrefix, source) {
+function pinLayers(idPrefix, source, theme) {
   return [
     {
       id: `${idPrefix}-pin`,
       type: "symbol",
       source,
       layout: {
-        "icon-image": ["get", "pin"],
+        "icon-image": ["get", theme.pin],
         "icon-anchor": "bottom",
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
@@ -457,8 +521,8 @@ function pinLayers(idPrefix, source) {
         "text-max-width": 9,
       },
       paint: {
-        "text-color": COLORS.text,
-        "text-halo-color": COLORS.textHalo,
+        "text-color": theme.text,
+        "text-halo-color": theme.textHalo,
         "text-halo-width": 2,
       },
     },

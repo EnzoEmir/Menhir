@@ -1,5 +1,8 @@
 import { PIN_PIXEL_RATIO, drawPin } from "./place-pin.js";
 
+// Pins of the black and white theme: the icon tells places apart, not the color.
+const MONO_PIN_COLOR = "#1b1b1b";
+
 // The last pins asked for in each source, to ignore older requests that finish later.
 const latestPins = new Map();
 
@@ -35,7 +38,12 @@ export function onPinClick(map, layerId, openPlace) {
 
 async function showPins(map, sourceId, pins) {
   latestPins.set(sourceId, pins);
-  await Promise.all(pins.map((pin) => addPinImage(map, pin.details)));
+  await Promise.all(
+    pins.flatMap(({ details: { icon, color } }) => [
+      addPinImage(map, icon, color),
+      addPinImage(map, icon, MONO_PIN_COLOR),
+    ]),
+  );
   // The map may have been closed while the pins were being drawn.
   if (latestPins.get(sourceId) !== pins || !map.getStyle()) {
     return;
@@ -43,7 +51,7 @@ async function showPins(map, sourceId, pins) {
   map.getSource(sourceId).setData({ type: "FeatureCollection", features: pins.map(createFeature) });
 }
 
-async function addPinImage(map, { icon, color }) {
+async function addPinImage(map, icon, color) {
   const imageId = pinImageId(icon, color);
   if (map.getStyle() && map.hasImage(imageId)) {
     return;
@@ -67,6 +75,7 @@ function createFeature({ id, details, latitude, longitude, properties }) {
       id,
       name: details.name,
       pin: pinImageId(details.icon, details.color),
+      monoPin: pinImageId(details.icon, MONO_PIN_COLOR),
       ...properties,
     },
   };
