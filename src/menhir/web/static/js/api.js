@@ -71,3 +71,21 @@ export function searchCities(name, language) {
   const parameters = new URLSearchParams({ name, language });
   return send("GET", `/api/cities?${parameters}`);
 }
+
+// The file to save and the name the server suggests for it.
+export async function readPlacesFile(mapId, format) {
+  let response;
+  try {
+    response = await fetch(placesFileAddress(mapId, format));
+  } catch {
+    throw new ApiError("app_unreachable");
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status === 404 ? "map_not_found" : "unexpected");
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const fileName = decodeURIComponent(disposition.split("UTF-8''")[1] ?? `places.${format}`);
+  return { fileName, text: await response.text() };
+}
+
+export const placesFileAddress = (mapId, format) => `/api/maps/${mapId}/points/export/${format}`;

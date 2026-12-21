@@ -17,6 +17,13 @@
     </h1>
     <div id="maps-menu" class="maps-menu" popover>
       <ul id="maps-list"></ul>
+      <section id="export-places" class="export-places" aria-labelledby="export-title" hidden>
+        <h2 id="export-title" data-message="export.title"></h2>
+        <div class="buttons">
+          <button type="button" data-export-format="kml" data-message="export.kml"></button>
+          <button type="button" data-export-format="gpx" data-message="export.gpx"></button>
+        </div>
+      </section>
       <div class="buttons">
         <button type="button" class="primary" data-action="new-map" data-message="maps.new"></button>
         <button type="button" id="open-settings" data-message="maps.settings"></button>

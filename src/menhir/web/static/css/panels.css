@@ -18,6 +18,17 @@
   list-style: none;
 }
 
+.export-places {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0;
+  border-block: 1px solid var(--panel-edge);
+}
+
+.export-places h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
 .maps-menu li {
   display: flex;
   gap: 0.25rem;

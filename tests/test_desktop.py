@@ -2,7 +2,7 @@ import socket
 import sys
 from collections.abc import Iterator
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 import httpx2
 import pytest
@@ -13,17 +13,35 @@ from menhir.api.app import LOCAL_HOST
 from menhir.core.app_directories import AppDirectories
 
 
+class FakeWindow:
+    """Answers the save dialog with the file that the test chose, or None for cancel."""
+
+    def __init__(self) -> None:
+        self.chosen_file: Path | None = None
+        self.dialog_options: dict[str, object] = {}
+
+    def create_file_dialog(self, dialog_type: int, **options: object) -> tuple[str, ...] | None:
+        self.dialog_options = {"dialog_type": dialog_type, **options}
+        return (str(self.chosen_file),) if self.chosen_file else None
+
+
 class FakeWebview(ModuleType):
     """Visits the page once, like a window that opens and is closed right away."""
+
+    FileDialog = SimpleNamespace(SAVE=30)
 
     def __init__(self) -> None:
         super().__init__("webview")
         self.address = ""
         self.page_status = 0
         self.options: dict[str, object] = {}
+        self.window = FakeWindow()
+        self.window_api: desktop.WindowApi | None = None
 
-    def create_window(self, title: str, address: str, **options: object) -> None:
+    def create_window(self, title: str, address: str, **options: object) -> FakeWindow:
         self.address = address
+        self.window_api = options["js_api"]
+        return self.window
 
     def start(self, **options: object) -> None:
         self.options = options
@@ -87,3 +105,27 @@ def test_app_stops_when_there_is_no_browser(
     monkeypatch.setattr(desktop.webbrowser, "open", lambda address: False)
 
     desktop.run_in_browser(AppDirectories(root=tmp_path), listener)
+
+
+def test_window_saves_a_file_where_the_person_chooses(
+    tmp_path: Path, fake_webview: FakeWebview, listener: socket.socket
+) -> None:
+    desktop.run_in_window(AppDirectories(root=tmp_path), listener)
+    assert fake_webview.window_api
+    fake_webview.window.chosen_file = tmp_path / "phone" / "Stonefield.kml"
+    fake_webview.window.chosen_file.parent.mkdir()
+
+    assert fake_webview.window_api.save_text_file("Stonefield.kml", "<kml>Água</kml>\n")
+
+    assert fake_webview.window.chosen_file.read_bytes() == "<kml>Água</kml>\n".encode()
+    assert fake_webview.window.dialog_options["save_filename"] == "Stonefield.kml"
+    assert fake_webview.window.dialog_options["file_types"] == ("KML (*.kml)",)
+
+
+def test_window_saves_nothing_when_the_person_cancels(
+    tmp_path: Path, fake_webview: FakeWebview, listener: socket.socket
+) -> None:
+    desktop.run_in_window(AppDirectories(root=tmp_path), listener)
+    assert fake_webview.window_api
+
+    assert not fake_webview.window_api.save_text_file("Stonefield.gpx", "<gpx/>")

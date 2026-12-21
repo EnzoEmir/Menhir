@@ -4,6 +4,7 @@ import { confirmAction } from "./confirm-dialog.js";
 import { connectLayerPanel, readVisibleGroups } from "./layer-panel.js";
 import { setVisibleGroups, showMap } from "./map-view.js";
 import { showMapsMenu } from "./maps-menu.js";
+import { exportPlaces } from "./places-export.js";
 import { loadMessages, message } from "./messages.js";
 import { connectNewMapDialog, openNewMapDialog } from "./new-map-dialog.js";
 import {
@@ -39,6 +40,12 @@ async function start() {
       openNewMapDialog();
     });
   }
+  for (const button of document.querySelectorAll("[data-export-format]")) {
+    button.addEventListener("click", () => {
+      document.getElementById("maps-menu").hidePopover();
+      reportErrors(() => exportPlaces(currentProject.id, button.dataset.exportFormat));
+    });
+  }
   onClick("cancel-build", () => removeAfterConfirmation(currentProject, "cancel_build"));
   onClick("delete-failed-map", () => removeAfterConfirmation(currentProject, "delete_map"));
   onClick("retry-build", async () => {
@@ -71,6 +78,7 @@ async function openProject(mapProject) {
   if (currentProject !== mapProject) {
     return;
   }
+  document.getElementById("export-places").hidden = status !== "ready";
   if (status === "ready") {
     showView("map");
     const container = document.getElementById("map");
@@ -99,6 +107,7 @@ function closeCurrentProject() {
   currentMap?.remove();
   currentMap = null;
   currentProject = null;
+  document.getElementById("export-places").hidden = true;
   document.title = "Menhir";
 }
 
