@@ -1,0 +1,10 @@
+/* A page that draws one sheet of the atlas at a time, for the PDF. Never shown to people. */
+body {
+  background: #ffffff;
+}
+
+#print-map {
+  position: absolute;
+  top: 0;
+  left: 0;
+}

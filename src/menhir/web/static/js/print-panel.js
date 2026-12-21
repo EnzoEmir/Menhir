@@ -1,6 +1,7 @@
 import { createPrintArea, deletePrintArea, previewAtlas, updatePrintArea } from "./api.js";
 import { LngLatBounds } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { startDrawingArea, stopDrawingArea } from "./area-drawing.js";
+import { connectAtlasPdf, hideAtlasPdf, showAtlasPdf } from "./atlas-pdf.js";
 import { useTheme } from "./map-view.js";
 import { countMessage, formatNumber, message } from "./messages.js";
 import { currentPrintStyle, rememberPrintStyle } from "./settings-dialog.js";
@@ -25,6 +26,7 @@ export function connectPrintPanel() {
     showErrors(() => addDetailArea(visibleBounds(printing.map)));
   });
   document.getElementById("close-print").addEventListener("click", closePrintPanel);
+  connectAtlasPdf(showErrors);
 }
 
 export async function openPrintPanel({ map, mapId, mapArea, onClosed }) {
@@ -34,6 +36,7 @@ export async function openPrintPanel({ map, mapId, mapArea, onClosed }) {
   // The map shows how the paper will look while the panel is open.
   styleSelect.value = currentPrintStyle();
   useTheme(map, styleSelect.value);
+  showAtlasPdf(mapId);
   // Shows the whole map beside the panel, where the overview pages are.
   const panelRight = panel.getBoundingClientRect().right;
   const padding = { top: 20, bottom: 20, right: 20, left: panelRight + 20 };
@@ -48,6 +51,7 @@ export function closePrintPanel() {
   const { map, onClosed } = printing;
   stopDrawingArea(map);
   printing = null;
+  hideAtlasPdf();
   panel.hidden = true;
   showPageGrid(map, []);
   useTheme(map, "screen");

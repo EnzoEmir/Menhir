@@ -135,6 +135,12 @@ export function belongsToVisibleGroups(layer, visibleGroups) {
   return groups.every((group) => visibleGroups.has(group));
 }
 
+// Every group that the layer panel can turn on and off, except the places.
+export function layerGroups() {
+  const layers = createLayers(new Set(), SCREEN_THEME);
+  return [...new Set(layers.flatMap((layer) => layer.metadata?.groups ?? []))];
+}
+
 // Places are filtered one by one, because their groups depend on what the person added.
 export function createPlaceFilter(visibleGroups) {
   return ["in", ["get", "group"], ["literal", [...visibleGroups]]];

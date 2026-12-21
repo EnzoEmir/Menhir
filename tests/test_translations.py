@@ -4,6 +4,7 @@ import re
 import pytest
 
 from menhir.api.app import TRANSLATIONS_DIRECTORY, WEB_DIRECTORY
+from menhir.api.atlas_builder import AtlasFailure
 from menhir.api.map_builder import BuildFailure
 from menhir.core.map_build import BuildStage
 from menhir.core.models import LANGUAGES, MapStatus
@@ -30,6 +31,7 @@ def test_every_message_in_the_interface_exists() -> None:
         used_keys |= {f"{counted_key}.one", f"{counted_key}.other"}
     used_keys |= {f"build.failure.{failure}" for failure in BuildFailure}
     used_keys |= {f"build.stage.{stage}" for stage in BuildStage}
+    used_keys |= {f"pdf.failure.{failure}" for failure in AtlasFailure}
     used_keys |= {f"maps.status.{status}" for status in MapStatus if status != MapStatus.READY}
     used_keys |= {f"category.{category}" for category in PoiCategory}
     used_keys |= {f"category.one.{category}" for category in PoiCategory}

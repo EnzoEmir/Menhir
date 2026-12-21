@@ -202,7 +202,17 @@
       </section>
       <p id="print-notice" role="status"></p>
       <p id="sheet-count" class="sheet-count"></p>
-      <div class="buttons">
+      <section class="pdf" aria-labelledby="pdf-title">
+        <h3 id="pdf-title" data-message="pdf.title"></h3>
+        <progress id="pdf-progress" hidden></progress>
+        <p id="pdf-status" role="status"></p>
+        <div class="buttons">
+          <button type="button" id="make-pdf" class="primary" data-message="pdf.make"></button>
+          <button type="button" id="cancel-pdf" data-message="build.cancel" hidden></button>
+          <button type="button" id="open-pdf" data-message="pdf.open" hidden></button>
+        </div>
+      </section>
+      <div class="buttons close-print">
         <button type="button" id="close-print" data-message="place.close"></button>
       </div>
     </section>

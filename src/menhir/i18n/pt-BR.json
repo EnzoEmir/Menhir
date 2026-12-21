@@ -178,6 +178,16 @@
   "print.style.ink_saving": "Colorido, economiza tinta",
   "print.style.black_and_white": "Preto e branco",
   "print.style.hint": "O mapa mostra o estilo escolhido enquanto este painel estiver aberto.",
+  "pdf.title": "PDF para imprimir",
+  "pdf.make": "Criar PDF",
+  "pdf.make_again": "Criar PDF de novo",
+  "pdf.open": "Abrir PDF",
+  "pdf.installing_browser": "Preparando a ferramenta de desenho. Na primeira vez, isso baixa uns 150 MB.",
+  "pdf.drawing": "Desenhando a folha {drawn} de {total}…",
+  "pdf.ready": "O PDF está pronto. Abra para imprimir ou salvar uma cópia, por exemplo no celular.",
+  "pdf.failure.browser_unavailable": "Não foi possível baixar a ferramenta de desenho. Confira sua conexão com a internet e tente de novo.",
+  "pdf.failure.no_sheets": "Não há folhas para imprimir. Confira a escala das áreas acima.",
+  "pdf.failure.unexpected": "Aconteceu um erro inesperado. Tente de novo. O arquivo data/menhir.log tem os detalhes.",
   "error.app_unreachable": "O Menhir parou de responder. Feche e abra de novo.",
   "error.city_search_unavailable": "A busca não funcionou. Confira sua conexão com a internet e tente de novo.",
   "error.another_map_is_being_built": "Outro mapa está sendo criado. Espere ele terminar e tente de novo.",
@@ -188,5 +198,7 @@
   "error.place_outside_map": "Essa localização está fora da área do mapa. Escolha um ponto dentro dela.",
   "error.online_search_unavailable": "A busca na internet não respondeu. Confira sua conexão ou tente de novo em alguns minutos: o serviço pode estar ocupado.",
   "error.print_area_outside_map": "Essa área está fora do mapa. Desenhe dentro da área do mapa.",
-  "error.too_many_print_areas": "Há áreas em nível de rua demais. Exclua algumas antes de adicionar mais."
+  "error.too_many_print_areas": "Há áreas em nível de rua demais. Exclua algumas antes de adicionar mais.",
+  "error.another_atlas_is_being_made": "Outro PDF está sendo criado. Espere ele terminar.",
+  "error.atlas_not_found": "O PDF não existe mais. Crie de novo."
 }

@@ -1,5 +1,7 @@
 const KNOWN_ERRORS = new Set([
+  "another_atlas_is_being_made",
   "another_map_is_being_built",
+  "atlas_not_found",
   "area_too_large",
   "city_search_unavailable",
   "map_not_found",
@@ -58,6 +60,10 @@ export const previewAtlas = (mapId) => send("GET", `/api/maps/${mapId}/atlas`);
 export const createPrintArea = (mapId, area) => send("POST", `/api/maps/${mapId}/print-areas`, area);
 export const updatePrintArea = (areaId, area) => send("PUT", `/api/print-areas/${areaId}`, area);
 export const deletePrintArea = (areaId) => send("DELETE", `/api/print-areas/${areaId}`);
+export const makeAtlasPdf = (mapId) => send("POST", `/api/maps/${mapId}/atlas/pdf`);
+export const readAtlasPdf = (mapId) => send("GET", `/api/maps/${mapId}/atlas/pdf/progress`);
+export const cancelAtlasPdf = (mapId) => send("DELETE", `/api/maps/${mapId}/atlas/pdf/progress`);
+export const openAtlasPdf = (mapId) => send("POST", `/api/maps/${mapId}/atlas/pdf/open`);
 export const readSettings = () => send("GET", "/api/settings");
 export const saveSettings = (settings) => send("PUT", "/api/settings", settings);
 

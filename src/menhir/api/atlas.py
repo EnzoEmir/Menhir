@@ -1,9 +1,16 @@
 import sqlite3
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from menhir.api.atlas_builder import (
+    AtlasBuilder,
+    AtlasBusyError,
+    AtlasFailure,
+    AtlasStage,
+    open_with_default_app,
+)
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
 from menhir.core.models import BoundingBox, MapProject, PageOrientation, PrintArea, PrintLevel
@@ -35,6 +42,14 @@ class AtlasPreview(BaseModel):
     detail_scales: tuple[int, ...] = DETAIL_SCALES
 
 
+class AtlasProgress(BaseModel):
+    stage: AtlasStage | None
+    drawn_sheets: int = 0
+    total_sheets: int = 0
+    failure: AtlasFailure | None = None
+    has_pdf: bool
+
+
 class NewDetailArea(BaseModel):
     bounding_box: BoundingBox
     scale: int = DEFAULT_DETAIL_SCALE
@@ -47,7 +62,7 @@ class EditedPrintArea(BaseModel):
     orientation: PageOrientation
 
 
-def create_atlas_router(directories: AppDirectories) -> APIRouter:
+def create_atlas_router(directories: AppDirectories, atlas_builder: AtlasBuilder) -> APIRouter:
     router = APIRouter(prefix="/api")
 
     @router.get("/maps/{map_project_id}/atlas")
@@ -70,6 +85,42 @@ def create_atlas_router(directories: AppDirectories) -> APIRouter:
             for planned in plan_atlas(print_areas)
         ]
         return AtlasPreview(areas=planned_areas)
+
+    @router.post("/maps/{map_project_id}/atlas/pdf", status_code=202)
+    def make_pdf(map_project_id: int, request: Request) -> None:
+        with database.open_database(directories.database_file) as connection:
+            _require_map(database.get_map_project(connection, map_project_id))
+        # The sheets are drawn by this same app, at the address the page came from.
+        server_address = str(request.base_url).rstrip("/")
+        try:
+            atlas_builder.start(map_project_id, server_address)
+        except AtlasBusyError as error:
+            raise HTTPException(409, "another_atlas_is_being_made") from error
+
+    @router.get("/maps/{map_project_id}/atlas/pdf/progress")
+    def read_pdf_progress(map_project_id: int) -> AtlasProgress:
+        job = atlas_builder.job_of(map_project_id)
+        has_pdf = directories.atlas_file(map_project_id).exists()
+        if job is None:
+            return AtlasProgress(stage=None, has_pdf=has_pdf)
+        return AtlasProgress(
+            stage=job.stage,
+            drawn_sheets=job.drawn_sheets,
+            total_sheets=job.total_sheets,
+            failure=job.failure,
+            has_pdf=has_pdf,
+        )
+
+    @router.delete("/maps/{map_project_id}/atlas/pdf/progress", status_code=204)
+    def cancel_pdf(map_project_id: int) -> None:
+        atlas_builder.cancel(map_project_id)
+
+    @router.post("/maps/{map_project_id}/atlas/pdf/open", status_code=204)
+    def open_pdf(map_project_id: int) -> None:
+        atlas_file = directories.atlas_file(map_project_id)
+        if not atlas_file.exists():
+            raise HTTPException(404, "atlas_not_found")
+        open_with_default_app(atlas_file)
 
     @router.post("/maps/{map_project_id}/print-areas", status_code=201)
     def create_detail_area(map_project_id: int, new_area: NewDetailArea) -> PrintArea:

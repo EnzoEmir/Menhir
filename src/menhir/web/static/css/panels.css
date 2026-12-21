@@ -484,3 +484,13 @@ dialog label[for],
 #map .drawing-area canvas {
   cursor: crosshair;
 }
+
+.pdf {
+  margin: 0 0 1rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--panel-edge);
+}
+
+.pdf p:empty {
+  display: none;
+}

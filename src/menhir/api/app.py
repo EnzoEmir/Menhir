@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from menhir.api.atlas import create_atlas_router
+from menhir.api.atlas_builder import AtlasBuilder
 from menhir.api.cities import create_cities_router
 from menhir.api.map_builder import MapBuilder
 from menhir.api.maps import create_maps_router
@@ -48,11 +49,13 @@ def create_app(
     _prepare_database(directories)
     http_client = http_client or create_http_client()
     map_builder = MapBuilder(directories, http_client)
+    atlas_builder = AtlasBuilder(directories)
 
     @asynccontextmanager
     async def close_when_app_stops(_: FastAPI) -> AsyncIterator[None]:
         yield
         await run_in_threadpool(map_builder.close)
+        await run_in_threadpool(atlas_builder.close)
         http_client.close()
 
     app = FastAPI(
@@ -70,10 +73,10 @@ def create_app(
     app.middleware("http")(_refuse_requests_from_other_sites)
     app.middleware("http")(_add_security_headers)
     app.include_router(create_cities_router(CityGeocoder(http_client)))
-    app.include_router(create_maps_router(directories, map_builder))
+    app.include_router(create_maps_router(directories, map_builder, atlas_builder))
     app.include_router(create_points_router(directories, OverpassSearcher(http_client)))
     app.include_router(create_settings_router(directories))
-    app.include_router(create_atlas_router(directories))
+    app.include_router(create_atlas_router(directories, atlas_builder))
     app.include_router(create_open_pages_router(open_pages))
     app.mount("/i18n", StaticFiles(directory=TRANSLATIONS_DIRECTORY))
     app.mount("/", StaticFiles(directory=WEB_DIRECTORY, html=True))

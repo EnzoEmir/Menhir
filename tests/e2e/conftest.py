@@ -66,9 +66,17 @@ def map_build(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeMapBuild]:
     fake_build.finish()
 
 
+class TestDirectories(AppDirectories):
+    """Empty data, but the tools of the project, so that the print browser is not downloaded."""
+
+    @property
+    def tools(self) -> Path:
+        return AppDirectories().tools
+
+
 @pytest.fixture
 def running_app(tmp_path: Path, map_build: FakeMapBuild) -> Iterator[RunningApp]:
-    directories = AppDirectories(root=tmp_path)
+    directories = TestDirectories(root=tmp_path)
     http_client = create_http_client(httpx2.MockTransport(answer_city_search))
     with serve(create_app(directories, http_client=http_client)) as address:
         yield RunningApp(address, directories)

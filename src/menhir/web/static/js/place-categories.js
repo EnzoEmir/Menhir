@@ -4,7 +4,7 @@ import { PLACE_COLORS } from "./place-pin.js";
 // The server refuses longer names.
 const MAX_NAME_LENGTH = 200;
 
-const CATEGORY_PINS = {
+export const CATEGORY_PINS = {
   emergency: { icon: "hospital", color: PLACE_COLORS.red },
   health_post: { icon: "hospital", color: PLACE_COLORS.teal },
   clinic: { icon: "doctor", color: PLACE_COLORS.purple },

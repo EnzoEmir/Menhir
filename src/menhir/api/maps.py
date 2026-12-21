@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from menhir.api.atlas_builder import AtlasBuilder
 from menhir.api.map_builder import BuilderBusyError, BuildFailure, MapBuilder
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
@@ -27,7 +28,9 @@ class BuildReport(BaseModel):
     failure: BuildFailure | None
 
 
-def create_maps_router(directories: AppDirectories, map_builder: MapBuilder) -> APIRouter:
+def create_maps_router(
+    directories: AppDirectories, map_builder: MapBuilder, atlas_builder: AtlasBuilder
+) -> APIRouter:
     router = APIRouter(prefix="/api/maps")
 
     def find_map(map_project_id: int) -> MapProject:
@@ -64,6 +67,7 @@ def create_maps_router(directories: AppDirectories, map_builder: MapBuilder) -> 
     def delete_map(map_project_id: int) -> None:
         find_map(map_project_id)
         map_builder.cancel(map_project_id)
+        atlas_builder.cancel(map_project_id)
         map_directory = directories.map_directory(map_project_id)
         if map_directory.exists():
             shutil.rmtree(map_directory)
