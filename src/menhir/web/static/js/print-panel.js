@@ -1,6 +1,7 @@
 import { createPrintArea, deletePrintArea, previewAtlas, updatePrintArea } from "./api.js";
 import { LngLatBounds } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { startDrawingArea, stopDrawingArea } from "./area-drawing.js";
+import { sheetFrameFeatures } from "./atlas-frames.js";
 import { connectAtlasPdf, hideAtlasPdf, showAtlasPdf } from "./atlas-pdf.js";
 import { useTheme } from "./map-view.js";
 import { countMessage, formatNumber, message } from "./messages.js";
@@ -180,26 +181,12 @@ async function addDetailArea(bounds) {
 }
 
 function showPageGrid(map, plannedAreas) {
-  const outlines = [];
-  const numbers = [];
-  for (const { print_area: printArea, pages } of plannedAreas) {
-    for (const { number, area } of pages) {
-      const { south, west, north, east } = area;
-      const corners = [
-        [west, south],
-        [east, south],
-        [east, north],
-        [west, north],
-        [west, south],
-      ];
-      const properties = { level: printArea.level, number: String(number) };
-      outlines.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [corners] }, properties });
-      const center = [(west + east) / 2, (south + north) / 2];
-      numbers.push({ type: "Feature", geometry: { type: "Point", coordinates: center }, properties });
-    }
-  }
-  map.getSource("atlas-pages")?.setData({ type: "FeatureCollection", features: outlines });
-  map.getSource("atlas-page-numbers")?.setData({ type: "FeatureCollection", features: numbers });
+  const frames = plannedAreas.flatMap(({ print_area: printArea, pages }) =>
+    pages.map(({ number, area }) => ({ number, level: printArea.level, area })),
+  );
+  const { outlines, numbers } = sheetFrameFeatures(frames);
+  map.getSource("atlas-pages")?.setData(outlines);
+  map.getSource("atlas-page-numbers")?.setData(numbers);
 }
 
 async function showErrors(action) {

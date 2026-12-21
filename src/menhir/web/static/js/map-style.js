@@ -68,7 +68,9 @@ const BLACK_AND_WHITE_THEME = {
   metroDashes: [2, 1],
   boundary: "#000000",
   pin: "monoPin",
-  patterns: { water: "pattern-lines", grass: "pattern-dots", wood: "pattern-dense-dots" },
+  // Only woods and parks: grass and fields cover most of the land outside towns.
+  grass: "#ffffff",
+  patterns: { water: "pattern-lines", wood: "pattern-dots" },
 };
 
 export const THEMES = {

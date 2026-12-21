@@ -1,0 +1,219 @@
+/* The pages of the atlas PDF. Sizes are in millimeters, as they will be on paper. */
+@font-face {
+  font-family: "Overpass";
+  src: url("/static/vendor/overpass/Overpass.ttf");
+  font-weight: 100 900;
+}
+
+@page portrait {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@page landscape {
+  size: A4 landscape;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #000000;
+  font-family: "Overpass", sans-serif;
+  font-size: 8pt;
+  line-height: 1.25;
+}
+
+.sheet {
+  position: relative;
+  overflow: hidden;
+  break-after: page;
+}
+
+.sheet.portrait {
+  page: portrait;
+  width: 210mm;
+  height: 297mm;
+}
+
+.sheet.landscape {
+  page: landscape;
+  width: 297mm;
+  height: 210mm;
+}
+
+.map-frame {
+  position: absolute;
+  border: 0.3mm solid #000000;
+}
+
+.map-frame img,
+.map-frame svg.grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+svg.grid line {
+  stroke: #000000;
+  stroke-width: 0.15;
+  stroke-opacity: 0.45;
+}
+
+.grid-label {
+  position: absolute;
+  font-size: 7pt;
+  font-weight: 700;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+.continues {
+  position: absolute;
+  display: flex;
+  gap: 0.8mm;
+  align-items: center;
+  padding: 0.6mm 1.4mm 0.3mm;
+  border: 0.25mm solid #000000;
+  border-radius: 1mm;
+  background: #ffffff;
+  font-size: 8pt;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.continues svg {
+  width: 2.4mm;
+  height: 2.4mm;
+}
+
+.continues.north {
+  top: 1.5mm;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.continues.south {
+  bottom: 1.5mm;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.continues.west {
+  top: 50%;
+  left: 1.5mm;
+  transform: translateY(-50%);
+}
+
+.continues.east {
+  top: 50%;
+  right: 1.5mm;
+  transform: translateY(-50%);
+}
+
+footer {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto auto;
+  gap: 6mm;
+  align-items: center;
+}
+
+.map-name {
+  font-size: 10pt;
+  font-weight: 800;
+}
+
+.credits {
+  font-size: 6.5pt;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 1mm 3mm;
+  font-size: 6.5pt;
+}
+
+.legend-item {
+  display: flex;
+  gap: 1.2mm;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.legend-item svg {
+  flex: none;
+  width: 7mm;
+  height: 3mm;
+}
+
+.scale {
+  font-size: 6.5pt;
+  text-align: center;
+}
+
+.scale svg {
+  display: block;
+  height: 4mm;
+  margin-bottom: 0.5mm;
+}
+
+.north-arrow {
+  width: 6mm;
+  height: 9mm;
+}
+
+.page-number {
+  min-width: 10mm;
+  font-size: 20pt;
+  font-weight: 800;
+  text-align: right;
+}
+
+.index h1 {
+  display: flex;
+  gap: 4mm;
+  align-items: baseline;
+
+  position: absolute;
+  margin: 0;
+  font-size: 20pt;
+  line-height: 1.1;
+}
+
+.index h1 span {
+  font-size: 12pt;
+  font-weight: 600;
+}
+
+.scale-ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.index-notes {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 8mm;
+}
+
+.index-notes h2 {
+  margin: 0 0 1.5mm;
+  font-size: 10pt;
+}
+
+.index-notes p {
+  margin: 0 0 1.5mm;
+}
+
+.index .legend {
+  grid-template-columns: repeat(3, auto);
+  font-size: 8pt;
+}

@@ -27,7 +27,9 @@ os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(AppDirectories().tools / "
 
 from playwright.sync_api import Browser, FloatRect, Page, sync_playwright  # noqa: E402
 
-SECONDS_TO_REDRAW = 10
+SECONDS_TO_REDRAW = 15
+# On a busy computer the map may pause between two steps of drawing, so two are not enough.
+SAME_PICTURES_IN_A_ROW = 3
 
 
 @dataclass(frozen=True)
@@ -102,11 +104,13 @@ def page(browser: Browser) -> Iterator[Page]:
 def wait_for_still_picture(page: Page, clip: FloatRect) -> bytes:
     """Return a picture of this part of the page once the map stops changing."""
     deadline = time.monotonic() + SECONDS_TO_REDRAW
-    previous_picture = b""
+    recent_pictures: list[bytes] = []
     while time.monotonic() < deadline:
-        current_picture = page.screenshot(clip=clip)
-        if current_picture == previous_picture:
-            return current_picture
-        previous_picture = current_picture
+        recent_pictures = [
+            *recent_pictures[-(SAME_PICTURES_IN_A_ROW - 1) :],
+            page.screenshot(clip=clip),
+        ]
+        if len(recent_pictures) == SAME_PICTURES_IN_A_ROW and len(set(recent_pictures)) == 1:
+            return recent_pictures[-1]
         page.wait_for_timeout(400)
     raise AssertionError("the map never stopped changing")

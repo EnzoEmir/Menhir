@@ -31,7 +31,12 @@ def test_atlas_pdf_is_made_and_opened(
     [pdf_file] = opened_files
     pdf = pdf_file.read_bytes()
     assert pdf.startswith(b"%PDF")
-    page_sizes = re.findall(rb"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]", pdf)
-    assert len(page_sizes) == 5
-    for width, height in page_sizes:
-        assert sorted([float(width), float(height)]) == pytest.approx(A4_PORTRAIT_POINTS, abs=1)
+    page_sizes = [
+        (float(width), float(height))
+        for width, height in re.findall(rb"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]", pdf)
+    ]
+    # The index, then the 1 overview sheet and the 4 street-level sheets, all upright.
+    assert len(page_sizes) == 6
+    assert page_sizes[0] == pytest.approx(A4_PORTRAIT_POINTS[::-1], abs=1)
+    for page_size in page_sizes[1:]:
+        assert page_size == pytest.approx(A4_PORTRAIT_POINTS, abs=1)

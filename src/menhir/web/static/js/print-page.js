@@ -1,6 +1,7 @@
 // Draws the map of one atlas sheet at a time, for the PDF. Driven by renderer.py.
 import { Map, addProtocol } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { listPlaces, readSettings } from "./api.js";
+import { sheetFrameFeatures } from "./atlas-frames.js";
 import { CATEGORY_PINS } from "./place-categories.js";
 import { createMapStyle, layerGroups } from "./map-style.js";
 import { PATTERN_IDS, drawPattern } from "./print-patterns.js";
@@ -40,8 +41,12 @@ const mapReady = prepareMap();
 
 window.menhirPrint = {
   // Resolves once the sheet is completely drawn.
-  async showSheet({ south, west, north, east, widthMm, heightMm }) {
+  // frames: the sheets to outline on this one, for the index page.
+  async showSheet({ south, west, north, east, widthMm, heightMm, frames }) {
     const map = await mapReady;
+    const { outlines, numbers } = sheetFrameFeatures(frames);
+    map.getSource("atlas-pages").setData(outlines);
+    map.getSource("atlas-page-numbers").setData(numbers);
     const container = map.getContainer();
     container.style.width = `${widthMm}mm`;
     container.style.height = `${heightMm}mm`;
