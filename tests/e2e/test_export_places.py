@@ -51,7 +51,8 @@ def test_places_are_saved_by_the_window_in_windows(map_page: Page, running_app: 
 
     map_page.get_by_role("button", name="For OsmAnd (GPX)").click()
 
-    map_page.wait_for_function("window.savedFile")
+    # A function, not an expression: the app forbids evaluating text as code.
+    map_page.wait_for_function("() => window.savedFile")
     saved_file = map_page.evaluate("window.savedFile")
     assert saved_file["fileName"] == "Stonefield.gpx"
     assert "<name>Old Mill</name>" in saved_file["text"]
