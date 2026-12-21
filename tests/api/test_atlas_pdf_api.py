@@ -10,8 +10,10 @@ from fastapi.testclient import TestClient
 from menhir.api import atlas, atlas_builder
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
-from menhir.core.models import BoundingBox
+from menhir.core.models import BoundingBox, MapProject
+from menhir.core.print_atlas.atlas_plan import PlannedArea
 from menhir.core.print_atlas.renderer import PrintBrowserError
+from menhir.core.print_atlas.sheets import sheets_of
 
 TOWN = BoundingBox(south=-15.85, west=-47.95, north=-15.75, east=-47.85)
 
@@ -27,15 +29,14 @@ class FakeRenderer:
         self,
         directories: AppDirectories,
         server_address: str,
-        map_id: int,
-        map_name: str,
-        sheets: list[Any],
+        map_project: MapProject,
+        planned_areas: list[PlannedArea],
         pdf_file: Path,
         report_progress: Callable[[int], None],
         stop_if_cancelled: Callable[[], None],
     ) -> None:
         self.server_addresses.append(server_address)
-        for drawn_count in range(1, len(sheets) + 1):
+        for drawn_count in range(1, len(sheets_of(planned_areas)) + 1):
             while not self.may_draw.wait(0.02):
                 stop_if_cancelled()
             report_progress(drawn_count)

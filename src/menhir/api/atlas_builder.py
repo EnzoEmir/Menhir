@@ -86,7 +86,8 @@ class AtlasBuilder:
             with database.open_database(self._directories.database_file) as connection:
                 map_project = database.get_map_project(connection, job.map_project_id)
                 print_areas = database.list_print_areas(connection, job.map_project_id)
-            sheets = sheets_of(plan_atlas(print_areas))
+            planned_areas = plan_atlas(print_areas)
+            sheets = sheets_of(planned_areas)
             if map_project is None or not sheets:
                 job.failure = AtlasFailure.NO_SHEETS
                 return
@@ -96,9 +97,8 @@ class AtlasBuilder:
             renderer.render_atlas(
                 self._directories,
                 server_address,
-                map_project.id,
-                map_project.name,
-                sheets,
+                map_project,
+                planned_areas,
                 self._directories.atlas_file(map_project.id),
                 lambda drawn_sheets: setattr(job, "drawn_sheets", drawn_sheets),
                 job.stop_if_cancelled,

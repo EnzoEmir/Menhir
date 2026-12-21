@@ -123,6 +123,20 @@ def build_page_grid(
     return PageGrid(scale, layout, overlap_mm, rows, columns, pages, covered_area)
 
 
+def fit_to_frame(area: BoundingBox, width_mm: float, height_mm: float) -> BoundingBox:
+    """Grow the area on one side so that it has the shape of the frame, keeping its center."""
+    west, south = to_web_mercator(area.south, area.west)
+    east, north = to_web_mercator(area.north, area.east)
+    frame_shape = width_mm / height_mm
+    if (east - west) / (north - south) < frame_shape:
+        extra_width = (north - south) * frame_shape - (east - west)
+        west, east = west - extra_width / 2, east + extra_width / 2
+    else:
+        extra_height = (east - west) / frame_shape - (north - south)
+        south, north = south - extra_height / 2, north + extra_height / 2
+    return _area_between(west, south, east, north)
+
+
 def _pages_to_cover(length: float, page_length: float, overlap: float) -> int:
     """Each page after the first adds its length minus the part it shares with the previous."""
     if length <= page_length:
