@@ -1,16 +1,23 @@
 from collections.abc import Iterable
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
+from menhir.core.export import ExportFormat, export_file_name, export_places
 from menhir.core.models import AcceptedPlace, MapProject, Point, PointDetails
 from menhir.core.overpass import OverpassError, OverpassSearcher
 from menhir.core.place_queries import PlaceQuery, query_for_category, query_for_text
 from menhir.core.poi_categories import PoiCategory
 from menhir.core.poi_search import Candidate, FoundPlace, read_candidates, select_places
+
+EXPORT_MEDIA_TYPES = {
+    ExportFormat.KML: "application/vnd.google-earth.kml+xml",
+    ExportFormat.GPX: "application/gpx+xml",
+}
 
 
 class EditedDetails(BaseModel):
@@ -131,6 +138,20 @@ def create_points_router(
     def delete_point(point_id: int) -> None:
         with database.open_database(directories.database_file) as connection:
             database.delete_point(connection, point_id)
+
+    @router.get("/maps/{map_project_id}/points/export/{export_format}")
+    def export_points(map_project_id: int, export_format: ExportFormat) -> Response:
+        """Every place of the map as a file to open in a phone map app."""
+        with database.open_database(directories.database_file) as connection:
+            map_project = _require_map(database.get_map_project(connection, map_project_id))
+            points = database.list_points(connection, map_project_id)
+        file_name = export_file_name(map_project.name, export_format)
+        return Response(
+            export_places(map_project.name, points, export_format),
+            media_type=EXPORT_MEDIA_TYPES[export_format],
+            # Names may have accents, which the plain filename parameter cannot hold.
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(file_name)}"},
+        )
 
     return router
 

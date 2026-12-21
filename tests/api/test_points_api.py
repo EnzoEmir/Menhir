@@ -76,3 +76,27 @@ def test_unknown_map_or_point_is_not_found(client: TestClient) -> None:
     assert client.get("/api/maps/999/points").status_code == 404
     assert client.post("/api/maps/999/points", json=LIGHTHOUSE).status_code == 404
     assert client.put("/api/points/999", json=LIGHTHOUSE).status_code == 404
+
+
+def test_places_are_exported_as_a_file_named_after_the_map(
+    client: TestClient, points_address: str
+) -> None:
+    client.post(points_address, json=LIGHTHOUSE)
+
+    response = client.get(f"{points_address}/export/kml")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/vnd.google-earth.kml+xml"
+    assert response.headers["content-disposition"] == "attachment; filename*=UTF-8''Stonefield.kml"
+    assert "<name>Lighthouse</name>" in response.text
+
+
+def test_places_of_a_missing_map_are_not_exported(client: TestClient) -> None:
+    response = client.get("/api/maps/99/points/export/gpx")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "map_not_found"
+
+
+def test_only_kml_and_gpx_files_are_exported(client: TestClient, points_address: str) -> None:
+    assert client.get(f"{points_address}/export/exe").status_code == 422
