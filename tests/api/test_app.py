@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from menhir.api import server
+from menhir.api.app import create_app
 from menhir.core.app_directories import AppDirectories
 
 
@@ -63,3 +64,16 @@ def test_server_only_listens_on_this_computer(
     server.main()
 
     assert run_options["host"] == "127.0.0.1"
+
+
+def test_remove_everything_asks_the_app_to_close(directories: AppDirectories) -> None:
+    close_requests: list[str] = []
+    app = create_app(directories, remove_everything=lambda: close_requests.append("close"))
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        assert client.post("/api/remove-everything").status_code == 202
+
+    assert close_requests == ["close"]
+
+
+def test_remove_everything_is_unavailable_without_a_way_to_close(client: TestClient) -> None:
+    assert client.post("/api/remove-everything").status_code == 404

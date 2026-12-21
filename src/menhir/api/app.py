@@ -16,6 +16,7 @@ from menhir.api.map_builder import MapBuilder
 from menhir.api.maps import create_maps_router
 from menhir.api.open_pages import OpenPages, create_open_pages_router
 from menhir.api.points import create_points_router
+from menhir.api.removal import create_removal_router
 from menhir.api.settings import create_settings_router
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
@@ -44,7 +45,12 @@ def create_app(
     directories: AppDirectories,
     open_pages: OpenPages | None = None,
     http_client: httpx2.Client | None = None,
+    remove_everything: Callable[[], None] | None = None,
 ) -> FastAPI:
+    """remove_everything closes the app so that its files can be deleted.
+
+    Without it, as in the tests, the app cannot remove itself.
+    """
     _register_script_types()
     _prepare_database(directories)
     http_client = http_client or create_http_client()
@@ -78,6 +84,7 @@ def create_app(
     app.include_router(create_settings_router(directories))
     app.include_router(create_atlas_router(directories, atlas_builder))
     app.include_router(create_open_pages_router(open_pages))
+    app.include_router(create_removal_router(remove_everything))
     app.mount("/i18n", StaticFiles(directory=TRANSLATIONS_DIRECTORY))
     app.mount("/", StaticFiles(directory=WEB_DIRECTORY, html=True))
     return app
