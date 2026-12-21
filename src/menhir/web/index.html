@@ -82,6 +82,7 @@
     <div id="place-tools" class="buttons" hidden>
       <button type="button" id="add-place" class="primary" data-message="place.add"></button>
       <button type="button" id="find-places" data-message="search.open"></button>
+      <button type="button" id="print-atlas" data-message="print.open"></button>
     </div>
 
     <section id="place-search" class="side-panel" aria-labelledby="place-search-title" hidden>
@@ -171,6 +172,31 @@
           <button type="button" id="cancel-place" data-message="dialog.back"></button>
         </div>
       </form>
+    </section>
+
+    <section id="print-panel" class="side-panel" aria-labelledby="print-title" hidden>
+      <h2 id="print-title" data-message="print.open"></h2>
+      <p data-message="print.intro"></p>
+      <section aria-labelledby="overview-title">
+        <h3 id="overview-title" data-message="print.overview"></h3>
+        <p class="hint" data-message="print.overview.hint"></p>
+        <div id="overview-fields"></div>
+      </section>
+      <section aria-labelledby="details-title">
+        <h3 id="details-title" data-message="print.details"></h3>
+        <p class="hint" data-message="print.details.hint"></p>
+        <ul id="detail-areas" class="detail-areas"></ul>
+        <p id="no-detail-areas" class="hint" data-message="print.no_details"></p>
+        <div class="buttons">
+          <button type="button" id="draw-detail-area" data-message="print.draw"></button>
+          <button type="button" id="use-screen-area" data-message="print.use_screen"></button>
+        </div>
+      </section>
+      <p id="print-notice" role="status"></p>
+      <p id="sheet-count" class="sheet-count"></p>
+      <div class="buttons">
+        <button type="button" id="close-print" data-message="place.close"></button>
+      </div>
     </section>
 
     <dialog id="new-map-dialog" aria-labelledby="new-map-title">

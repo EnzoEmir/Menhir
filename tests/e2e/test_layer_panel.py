@@ -1,10 +1,8 @@
-import time
-
 import pytest
 from playwright.sync_api import FloatRect, Page, expect
 
 from menhir.core.poi_categories import PoiCategory
-from tests.e2e.conftest import RunningApp
+from tests.e2e.conftest import RunningApp, wait_for_still_picture
 
 READ_LAYERS = """
 async (visibleGroups) => {
@@ -16,7 +14,6 @@ async (visibleGroups) => {
   }));
 }
 """
-SECONDS_TO_REDRAW = 10
 # Leaves out the layer panel, which changes by itself when a box is clicked.
 MAP_ONLY_AREA: FloatRect = {"x": 0, "y": 80, "width": 850, "height": 640}
 
@@ -27,18 +24,6 @@ def map_page(page: Page, running_app: RunningApp) -> Page:
     page.goto(running_app.address)
     page.get_by_text("Layers", exact=True).click()
     return page
-
-
-def wait_for_still_picture(page: Page) -> bytes:
-    deadline = time.monotonic() + SECONDS_TO_REDRAW
-    previous_picture = b""
-    while time.monotonic() < deadline:
-        current_picture = page.screenshot(clip=MAP_ONLY_AREA)
-        if current_picture == previous_picture:
-            return current_picture
-        previous_picture = current_picture
-        page.wait_for_timeout(400)
-    raise AssertionError("the map never stopped changing")
 
 
 def visible_layer_ids(page: Page, visible_groups: list[str]) -> set[str]:
@@ -56,21 +41,21 @@ def test_only_boundaries_start_hidden(map_page: Page) -> None:
 )
 def test_turning_a_layer_off_and_on_changes_the_picture(map_page: Page, layer_name: str) -> None:
     checkbox = map_page.get_by_role("checkbox", name=layer_name)
-    complete_picture = wait_for_still_picture(map_page)
+    complete_picture = wait_for_still_picture(map_page, MAP_ONLY_AREA)
 
     checkbox.uncheck()
-    assert wait_for_still_picture(map_page) != complete_picture
+    assert wait_for_still_picture(map_page, MAP_ONLY_AREA) != complete_picture
 
     checkbox.check()
-    assert wait_for_still_picture(map_page) == complete_picture
+    assert wait_for_still_picture(map_page, MAP_ONLY_AREA) == complete_picture
 
 
 def test_boundaries_can_be_shown(map_page: Page) -> None:
-    picture_without_boundaries = wait_for_still_picture(map_page)
+    picture_without_boundaries = wait_for_still_picture(map_page, MAP_ONLY_AREA)
 
     map_page.get_by_role("checkbox", name="Boundaries").check()
 
-    assert wait_for_still_picture(map_page) != picture_without_boundaries
+    assert wait_for_still_picture(map_page, MAP_ONLY_AREA) != picture_without_boundaries
 
 
 def test_every_checkbox_controls_some_layer(map_page: Page) -> None:

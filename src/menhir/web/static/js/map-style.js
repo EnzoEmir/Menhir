@@ -95,6 +95,9 @@ export function createMapStyle(tilesUrl, visibleGroups) {
       city: { type: "vector", url: `pmtiles://${tilesUrl}`, attribution: ATTRIBUTION },
       places: NO_PINS,
       "found-places": NO_PINS,
+      "atlas-pages": NO_PINS,
+      "atlas-page-numbers": NO_PINS,
+      "drawn-area": NO_PINS,
     },
     layers: createLayers(visibleGroups).map((layer) => ({
       ...layer,
@@ -131,6 +134,7 @@ function createLayers(visibleGroups) {
       filter: createPlaceFilter(visibleGroups),
     })),
     ...foundPlaceLayers(),
+    ...atlasLayers(),
   ];
 }
 
@@ -386,6 +390,43 @@ function foundPlaceLayers() {
   return [
     { ...pinLayer, paint: { "icon-opacity": opacity } },
     { ...foundNameLayer, paint: { ...foundNameLayer.paint, "text-opacity": opacity } },
+  ];
+}
+
+function atlasLayers() {
+  const levelColor = ["match", ["get", "level"], "regional", COLORS.highwayEdge, COLORS.metro];
+  return [
+    {
+      id: "atlas-page-outline",
+      type: "line",
+      source: "atlas-pages",
+      paint: {
+        "line-color": levelColor,
+        "line-width": ["match", ["get", "level"], "regional", 3, 2],
+      },
+    },
+    {
+      id: "atlas-page-number",
+      type: "symbol",
+      source: "atlas-page-numbers",
+      layout: {
+        "text-field": ["get", "number"],
+        "text-font": FONTS.bold,
+        "text-size": ["match", ["get", "level"], "regional", 22, 16],
+        "text-allow-overlap": true,
+      },
+      paint: {
+        "text-color": levelColor,
+        "text-halo-color": COLORS.textHalo,
+        "text-halo-width": 2,
+      },
+    },
+    {
+      id: "drawn-area",
+      type: "fill",
+      source: "drawn-area",
+      paint: { "fill-color": COLORS.metro, "fill-opacity": 0.15, "fill-outline-color": COLORS.metro },
+    },
   ];
 }
 

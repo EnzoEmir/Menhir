@@ -2,6 +2,7 @@ import os
 import shutil
 import socket
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -24,7 +25,9 @@ from tests.fixtures.fictional_places import write_fictional_places
 # Must be set before Playwright starts: keeps its browser inside the project folder.
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(AppDirectories().tools / "playwright"))
 
-from playwright.sync_api import Browser, Page, sync_playwright  # noqa: E402
+from playwright.sync_api import Browser, FloatRect, Page, sync_playwright  # noqa: E402
+
+SECONDS_TO_REDRAW = 10
 
 
 @dataclass(frozen=True)
@@ -86,3 +89,16 @@ def page(browser: Browser) -> Iterator[Page]:
     page.set_default_timeout(15_000)
     yield page
     page.close()
+
+
+def wait_for_still_picture(page: Page, clip: FloatRect) -> bytes:
+    """Return a picture of this part of the page once the map stops changing."""
+    deadline = time.monotonic() + SECONDS_TO_REDRAW
+    previous_picture = b""
+    while time.monotonic() < deadline:
+        current_picture = page.screenshot(clip=clip)
+        if current_picture == previous_picture:
+            return current_picture
+        previous_picture = current_picture
+        page.wait_for_timeout(400)
+    raise AssertionError("the map never stopped changing")

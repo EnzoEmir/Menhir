@@ -19,6 +19,13 @@ export function message(key, values = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 }
 
+// Picks the message for "1 sheet" or "2 sheets", following the grammar of the language.
+export function countMessage(key, count, values = {}) {
+  const pluralForm = new Intl.PluralRules(currentLanguage).select(count);
+  const formKey = `${key}.${pluralForm}` in messages ? `${key}.${pluralForm}` : `${key}.other`;
+  return message(formKey, { count, ...values });
+}
+
 export function language() {
   return currentLanguage;
 }

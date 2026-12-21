@@ -6,6 +6,8 @@ const KNOWN_ERRORS = new Set([
   "online_search_unavailable",
   "place_not_found",
   "place_outside_map",
+  "print_area_outside_map",
+  "too_many_print_areas",
 ]);
 
 export class ApiError extends Error {
@@ -52,6 +54,10 @@ export function acceptPlaces(mapId, places) {
   return send("POST", `/api/maps/${mapId}/accepted-places`, places);
 }
 
+export const previewAtlas = (mapId) => send("GET", `/api/maps/${mapId}/atlas`);
+export const createPrintArea = (mapId, area) => send("POST", `/api/maps/${mapId}/print-areas`, area);
+export const updatePrintArea = (areaId, area) => send("PUT", `/api/print-areas/${areaId}`, area);
+export const deletePrintArea = (areaId) => send("DELETE", `/api/print-areas/${areaId}`);
 export const readSettings = () => send("GET", "/api/settings");
 export const saveSettings = (settings) => send("PUT", "/api/settings", settings);
 

@@ -424,3 +424,63 @@ dialog label[for],
 .checkbox-field small {
   display: block;
 }
+
+.side-panel h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.print-field {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0 0 0.4rem;
+}
+
+.page-count {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.detail-areas {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-areas li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--panel-edge);
+}
+
+.detail-header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.detail-header h4 {
+  margin: 0;
+}
+
+.detail-header button {
+  padding: 0.35rem 0.7rem 0.25rem;
+}
+
+.sheet-count {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+#map .drawing-area,
+#map .drawing-area canvas {
+  cursor: crosshair;
+}

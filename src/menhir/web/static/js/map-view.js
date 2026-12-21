@@ -7,22 +7,26 @@ import {
   createPlaceFilter,
 } from "./map-style.js";
 
-const EDGE_MARGIN_DEGREES = 0.05;
+// How far beyond the map one can scroll, as a share of its size. Enough to see all of it
+// beside a side panel, but not so much that one gets lost in the empty area around it.
+const EDGE_MARGIN_SHARE = 0.5;
 
 maplibregl.addProtocol("pmtiles", new pmtiles.Protocol().tile);
 
 export function showMap(container, mapProject, visibleGroups) {
   const { south, west, north, east } = mapProject.bounding_box;
+  const latitudeMargin = (north - south) * EDGE_MARGIN_SHARE;
+  const longitudeMargin = (east - west) * EDGE_MARGIN_SHARE;
   const tilesUrl = `${location.origin}/api/maps/${mapProject.id}/map.pmtiles`;
   const map = new maplibregl.Map({
     container,
     style: createMapStyle(tilesUrl, visibleGroups),
     bounds: [west, south, east, north],
     maxBounds: [
-      west - EDGE_MARGIN_DEGREES,
-      south - EDGE_MARGIN_DEGREES,
-      east + EDGE_MARGIN_DEGREES,
-      north + EDGE_MARGIN_DEGREES,
+      west - longitudeMargin,
+      south - latitudeMargin,
+      east + longitudeMargin,
+      north + latitudeMargin,
     ],
     maxZoom: 19,
     dragRotate: false,

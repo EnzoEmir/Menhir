@@ -10,6 +10,7 @@ import {
   selectFoundPlacesByPin,
 } from "./place-search.js";
 import { onPinClick, showPlaces } from "./places-layer.js";
+import { closePrintPanel, connectPrintPanel, openPrintPanel } from "./print-panel.js";
 
 const tools = document.getElementById("place-tools");
 
@@ -22,12 +23,16 @@ export function connectPlaces(reportErrorsOf) {
   connectPlaceCard();
   connectPlaceEditor();
   connectPlaceSearch();
+  connectPrintPanel();
   document.getElementById("add-place").addEventListener("click", () => editPlace(null));
   document.getElementById("find-places").addEventListener("click", findPlaces);
+  document.getElementById("print-atlas").addEventListener("click", printAtlas);
 }
 
-export async function openPlaces(map, mapId) {
-  session = { map, mapId, places: [], isPanelOpen: false };
+export async function openPlaces(map, mapProject) {
+  const { id: mapId, bounding_box: area } = mapProject;
+  const mapArea = [area.west, area.south, area.east, area.north];
+  session = { map, mapId, mapArea, places: [], isPanelOpen: false };
   const openedSession = session;
   const [places] = await Promise.all([listPlaces(mapId), map.once("load")]);
   if (session !== openedSession) {
@@ -47,6 +52,7 @@ export function closePlaces() {
   session = null;
   closePlaceEditor();
   closePlaceSearch();
+  closePrintPanel();
   closePlaceCard();
   tools.hidden = true;
 }
@@ -85,6 +91,14 @@ function findPlaces() {
     places,
     onAccepted: (savedPlaces) => changePlaces([...session.places, ...savedPlaces]),
     onClosed: () => panelClosed(map),
+  });
+}
+
+function printAtlas() {
+  const { map, mapId, mapArea } = session;
+  openPanel();
+  reportErrors(() => {
+    return openPrintPanel({ map, mapId, mapArea, onClosed: () => panelClosed(map) });
   });
 }
 

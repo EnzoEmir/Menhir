@@ -26,6 +26,8 @@ SCRIPTS = "".join(
 def test_every_message_in_the_interface_exists() -> None:
     used_keys = set(re.findall(r'data-message="([^"]+)"', PAGE))
     used_keys |= set(re.findall(r'message\("([^"]+)"', SCRIPTS))
+    for counted_key in re.findall(r'countMessage\("([^"]+)"', SCRIPTS):
+        used_keys |= {f"{counted_key}.one", f"{counted_key}.other"}
     used_keys |= {f"build.failure.{failure}" for failure in BuildFailure}
     used_keys |= {f"build.stage.{stage}" for stage in BuildStage}
     used_keys |= {f"maps.status.{status}" for status in MapStatus if status != MapStatus.READY}

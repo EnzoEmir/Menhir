@@ -75,7 +75,7 @@ async function openProject(mapProject) {
     showView("map");
     const container = document.getElementById("map");
     currentMap = showMap(container, mapProject, readVisibleGroups(layerPanel));
-    await openPlaces(currentMap, mapProject.id);
+    await openPlaces(currentMap, mapProject);
   } else {
     await showBuild(mapProject);
   }
