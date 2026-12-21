@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -6,8 +7,10 @@ from pydantic import BaseModel, Field, StringConstraints
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
 from menhir.core.models import AcceptedPlace, MapProject, Point, PointDetails
+from menhir.core.overpass import OverpassError, OverpassSearcher
+from menhir.core.place_queries import PlaceQuery, query_for_category, query_for_text
 from menhir.core.poi_categories import PoiCategory
-from menhir.core.poi_search import FoundPlace, search_category
+from menhir.core.poi_search import Candidate, FoundPlace, read_candidates, select_places
 
 
 class EditedDetails(BaseModel):
@@ -36,7 +39,9 @@ class SearchResults(BaseModel):
     total_count: int
 
 
-def create_points_router(directories: AppDirectories) -> APIRouter:
+def create_points_router(
+    directories: AppDirectories, overpass_searcher: OverpassSearcher
+) -> APIRouter:
     router = APIRouter(prefix="/api")
 
     @router.get("/maps/{map_project_id}/points")
@@ -61,25 +66,34 @@ def create_points_router(directories: AppDirectories) -> APIRouter:
     @router.get("/maps/{map_project_id}/found-places")
     def search_places(
         map_project_id: int,
-        category: PoiCategory,
         latitude: Annotated[float, Query(ge=-90, le=90)],
         longitude: Annotated[float, Query(ge=-180, le=180)],
         radius_km: Annotated[float, Query(gt=0, le=500)],
         max_results: Annotated[int, Query(ge=1, le=500)],
+        category: PoiCategory | None = None,
+        text: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+        online: bool = False,
     ) -> SearchResults:
+        """Search by category or by free text, in the downloaded data or, if online, the latest."""
+        query = _build_query(category, text)
+        center = (latitude, longitude)
         with database.open_database(directories.database_file) as connection:
             map_project = _require_map(database.get_map_project(connection, map_project_id))
             points = database.list_points(connection, map_project_id)
-        extract_file = directories.clipped_extract(map_project_id)
-        if not extract_file.exists():
-            raise HTTPException(404, "map_not_found")
-        found_places = search_category(
-            extract_file,
-            map_project.bounding_box,
-            category,
-            (latitude, longitude),
-            radius_km,
-            {point.osm_id for point in points if point.osm_id},
+        candidates: Iterable[Candidate]
+        if online:
+            try:
+                candidates = overpass_searcher.find(query, center, radius_km)
+            except OverpassError as error:
+                raise HTTPException(503, "online_search_unavailable") from error
+        else:
+            extract_file = directories.clipped_extract(map_project_id)
+            if not extract_file.exists():
+                raise HTTPException(404, "map_not_found")
+            candidates = read_candidates(extract_file, query)
+        accepted_osm_ids = {point.osm_id for point in points if point.osm_id}
+        found_places = select_places(
+            candidates, query, map_project.bounding_box, center, radius_km, accepted_osm_ids
         )
         return SearchResults(places=found_places[:max_results], total_count=len(found_places))
 
@@ -119,6 +133,14 @@ def create_points_router(directories: AppDirectories) -> APIRouter:
             database.delete_point(connection, point_id)
 
     return router
+
+
+def _build_query(category: PoiCategory | None, text: str | None) -> PlaceQuery:
+    if category is not None and text is None and category is not PoiCategory.OTHER:
+        return query_for_category(category)
+    if category is None and text is not None and text.strip():
+        return query_for_text(text)
+    raise HTTPException(422, "choose_category_or_text")
 
 
 def _require_map(map_project: MapProject | None) -> MapProject:

@@ -1,4 +1,4 @@
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -8,10 +8,21 @@ from osmium.osm import Area, Node
 
 from menhir.core.geography import distance_in_km
 from menhir.core.models import BoundingBox
-from menhir.core.poi_categories import CATEGORY_KEYS, PoiCategory, category_of
+from menhir.core.place_queries import PlaceQuery
+from menhir.core.poi_categories import PoiCategory
 
 MAX_KM_BETWEEN_DUPLICATES = 0.3
 ADDRESS_KEYS = ("addr:street", "addr:housenumber", "addr:suburb")
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """An OSM object that may be what the person is looking for."""
+
+    osm_id: str
+    tags: Mapping[str, str]
+    latitude: float
+    longitude: float
 
 
 @dataclass(frozen=True)
@@ -27,60 +38,63 @@ class FoundPlace:
     opening_hours: str | None
 
 
-def search_category(
-    extract_file: Path,
-    map_area: BoundingBox,
-    category: PoiCategory,
-    center: tuple[float, float],
-    radius_km: float,
-    accepted_osm_ids: Collection[str] = (),
-) -> list[FoundPlace]:
-    """Find the places of a category around the center (latitude, longitude), nearest first.
-
-    Places that were already accepted are left out.
-    """
-    places_in_radius = [
-        place
-        for place in _read_places(extract_file, category, center)
-        if place.distance_km <= radius_km and map_area.contains(place.latitude, place.longitude)
-    ]
-    # Accepted places go first, so that their duplicates are dropped instead of offered again.
-    places_in_radius.sort(
-        key=lambda place: (place.osm_id not in accepted_osm_ids, place.distance_km)
-    )
-    unique_places = _without_duplicates(places_in_radius)
-    return [place for place in unique_places if place.osm_id not in accepted_osm_ids]
-
-
-def _read_places(
-    extract_file: Path, category: PoiCategory, center: tuple[float, float]
-) -> Iterator[FoundPlace]:
-    has_category_key = KeyFilter(*CATEGORY_KEYS)
-    osm_objects = (
-        osmium.FileProcessor(extract_file)
-        .with_areas(has_category_key)
-        .with_filter(has_category_key)
-    )
+def read_candidates(extract_file: Path, query: PlaceQuery) -> Iterator[Candidate]:
+    """Read from the downloaded file the objects that may match the query."""
+    key_filters = [KeyFilter(*key_group) for key_group in query.key_groups]
+    osm_objects = osmium.FileProcessor(extract_file).with_areas(*key_filters)
+    for key_filter in key_filters:
+        osm_objects = osm_objects.with_filter(key_filter)
     for osm_object in osm_objects:
         # Buildings come twice, as a line and as an area. Only the area is used.
         if not (osm_object.is_node() or osm_object.is_area()):
             continue
-        if category_of(osm_object.tags) is category and "disused" not in osm_object.tags:
-            yield _create_place(osm_object, category, center)
+        location = _location_of(osm_object)
+        if location:
+            yield Candidate(_osm_id_of(osm_object), dict(osm_object.tags), *location)
 
 
-def _create_place(
-    osm_object: Node | Area, category: PoiCategory, center: tuple[float, float]
-) -> FoundPlace:
-    tags = osm_object.tags
-    location = _location_of(osm_object)
+def select_places(
+    candidates: Iterable[Candidate],
+    query: PlaceQuery,
+    map_area: BoundingBox,
+    center: tuple[float, float],
+    radius_km: float,
+    accepted_osm_ids: Collection[str] = (),
+) -> list[FoundPlace]:
+    """Keep the candidates that match, near the center and inside the map, nearest first.
+
+    Places that were already accepted are left out.
+    """
+    matching_places = [
+        place
+        for candidate in candidates
+        if (place := _match(candidate, query, center))
+        and place.distance_km <= radius_km
+        and map_area.contains(place.latitude, place.longitude)
+    ]
+    # Accepted places go first, so that their duplicates are dropped instead of offered again.
+    matching_places.sort(
+        key=lambda place: (place.osm_id not in accepted_osm_ids, place.distance_km)
+    )
+    unique_places = _without_duplicates(matching_places)
+    return [place for place in unique_places if place.osm_id not in accepted_osm_ids]
+
+
+def _match(
+    candidate: Candidate, query: PlaceQuery, center: tuple[float, float]
+) -> FoundPlace | None:
+    tags = candidate.tags
+    category = query.category_for(tags)
+    if category is None or "disused" in tags:
+        return None
+    location = (candidate.latitude, candidate.longitude)
     address_parts = [tags[key] for key in ADDRESS_KEYS if key in tags]
     return FoundPlace(
-        osm_id=_osm_id_of(osm_object),
+        osm_id=candidate.osm_id,
         category=category,
         name=tags.get("name") or tags.get("brand") or tags.get("operator"),
-        latitude=location[0],
-        longitude=location[1],
+        latitude=candidate.latitude,
+        longitude=candidate.longitude,
         distance_km=distance_in_km(center, location),
         address=", ".join(address_parts) or None,
         phone=tags.get("phone") or tags.get("contact:phone"),
@@ -95,10 +109,13 @@ def _osm_id_of(osm_object: Node | Area) -> str:
     return f"{original_type}/{osm_object.orig_id()}"
 
 
-def _location_of(osm_object: Node | Area) -> tuple[float, float]:
+def _location_of(osm_object: Node | Area) -> tuple[float, float] | None:
+    """Return None for areas whose outline is broken in the OSM data."""
     if osm_object.is_node():
         return osm_object.lat, osm_object.lon
     corners = [node for outline in osm_object.outer_rings() for node in outline]
+    if not corners:
+        return None
     latitudes = [corner.lat for corner in corners]
     longitudes = [corner.lon for corner in corners]
     return (min(latitudes) + max(latitudes)) / 2, (min(longitudes) + max(longitudes)) / 2

@@ -6,8 +6,9 @@ import pytest
 from osmium.osm.mutable import Node, Relation, Way
 
 from menhir.core.models import BoundingBox
+from menhir.core.place_queries import PlaceQuery, query_for_category, query_for_text
 from menhir.core.poi_categories import PoiCategory, category_of
-from menhir.core.poi_search import FoundPlace, search_category
+from menhir.core.poi_search import FoundPlace, read_candidates, select_places
 
 CENTER = (1.0, 10.0)
 MAP_AREA = BoundingBox(south=0.9, west=9.9, north=1.1, east=10.1)
@@ -67,12 +68,21 @@ def town_file(tmp_path: Path) -> Path:
     return tmp_path / "town.osm.pbf"
 
 
+def search(
+    town_file: Path,
+    query: PlaceQuery,
+    radius_km: float = 10,
+    accepted_osm_ids: Collection[str] = (),
+) -> list[FoundPlace]:
+    candidates = read_candidates(town_file, query)
+    return select_places(candidates, query, MAP_AREA, CENTER, radius_km, accepted_osm_ids)
+
+
 def search_hospitals(
     town_file: Path, radius_km: float = 10, accepted_osm_ids: Collection[str] = ()
 ) -> list[FoundPlace]:
-    return search_category(
-        town_file, MAP_AREA, PoiCategory.EMERGENCY, CENTER, radius_km, accepted_osm_ids
-    )
+    query = query_for_category(PoiCategory.EMERGENCY)
+    return search(town_file, query, radius_km, accepted_osm_ids)
 
 
 def test_points_and_buildings_are_found_nearest_first(town: FictionalTown, town_file: Path) -> None:
@@ -168,6 +178,8 @@ def test_closed_places_are_left_out(town: FictionalTown, town_file: Path) -> Non
         ({"amenity": "clinic", "name": "Clínica Upanema"}, PoiCategory.CLINIC),
         ({"shop": "supermarket", "name": "Mercado UPA"}, PoiCategory.SUPERMARKET),
         ({"amenity": "pharmacy", "healthcare": "hospital"}, PoiCategory.PHARMACY),
+        ({"amenity": "hospital", "emergency": "no"}, PoiCategory.CLINIC),
+        ({"amenity": "hospital", "emergency": "yes"}, PoiCategory.EMERGENCY),
         ({"shop": "supermarket"}, PoiCategory.SUPERMARKET),
         ({"amenity": "fuel", "shop": "convenience"}, PoiCategory.FUEL_STATION),
         ({"amenity": "police"}, PoiCategory.POLICE),
@@ -180,3 +192,47 @@ def test_tags_lead_to_the_right_category(
     tags: dict[str, str], expected_category: PoiCategory | None
 ) -> None:
     assert category_of(tags) is expected_category
+
+
+def test_free_search_finds_part_of_the_name_without_accents(
+    town: FictionalTown, town_file: Path
+) -> None:
+    town.add_point(10, {"shop": "bakery", "name": "Padaria Pão Quente"})
+    town.add_point(20, {"amenity": "pharmacy", "name": "Farmácia da PADARIA"})
+    town.add_point(30, {"highway": "bus_stop", "name": "Padaria stop"})
+    town.add_point(40, {"shop": "bakery", "name": "Other bakery"})
+
+    found_places = search(town.save(town_file), query_for_text("  padaria "))
+
+    assert [place.name for place in found_places] == ["Padaria Pão Quente", "Farmácia da PADARIA"]
+    assert [place.category for place in found_places] == [
+        PoiCategory.OTHER,
+        PoiCategory.PHARMACY,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected_names"),
+    [("shop=bakery", ["Corner Bakery"]), ("shop=*", ["Corner Bakery", "Big Market"])],
+)
+def test_free_search_finds_tags(
+    town: FictionalTown, town_file: Path, text: str, expected_names: list[str]
+) -> None:
+    town.add_point(10, {"shop": "bakery", "name": "Corner Bakery"})
+    town.add_point(20, {"shop": "supermarket", "name": "Big Market"})
+    town.add_point(30, {"amenity": "school", "name": "Bakery School"})
+
+    found_places = search(town.save(town_file), query_for_text(text))
+
+    assert [place.name for place in found_places] == expected_names
+
+
+def test_places_with_a_broken_outline_are_skipped(town: FictionalTown, town_file: Path) -> None:
+    town.add_point(10, {"amenity": "hospital", "name": "Hill Hospital"})
+    town.add_complex_building(20, {"amenity": "hospital", "name": "Broken"})
+    open_outline = town.ways[-1]
+    town.ways[-1] = Way(id=open_outline.id, nodes=list(open_outline.nodes)[:-1])
+
+    found_places = search_hospitals(town.save(town_file))
+
+    assert [place.name for place in found_places] == ["Hill Hospital"]

@@ -16,6 +16,11 @@ class PoiCategory(StrEnum):
     FUEL_STATION = "fuel_station"
     POLICE = "police"
     FIRE_STATION = "fire_station"
+    # Found by a free search, and not in any of the categories above.
+    OTHER = "other"
+
+
+HEALTH_CATEGORIES = {PoiCategory.EMERGENCY, PoiCategory.HEALTH_POST, PoiCategory.CLINIC}
 
 
 CATEGORY_BY_TAG = {
@@ -50,8 +55,12 @@ NAMED_CATEGORIES = (
 
 def category_of(tags: Mapping[str, str]) -> PoiCategory | None:
     category = _category_by_tag(tags)
-    if category in (PoiCategory.EMERGENCY, PoiCategory.CLINIC):
-        return _category_by_name(tags.get("name", "")) or category
+    if category not in HEALTH_CATEGORIES:
+        return category
+    category = _category_by_name(tags.get("name", "")) or category
+    # A hospital that says it has no emergency room is of no use in an emergency.
+    if category is PoiCategory.EMERGENCY and tags.get("emergency") == "no":
+        return PoiCategory.CLINIC
     return category
 
 

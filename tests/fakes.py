@@ -17,6 +17,8 @@ SECONDS_BETWEEN_CANCEL_CHECKS = 0.02
 
 
 def answer_city_search(request: httpx2.Request) -> httpx2.Response:
+    if request.url.host == "overpass-api.de":
+        raise httpx2.ConnectError("no internet")
     if request.url.params["q"] == "offline":
         raise httpx2.ConnectError("no internet")
     if request.url.params["q"] != "stonefield":

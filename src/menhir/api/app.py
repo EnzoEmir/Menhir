@@ -18,6 +18,7 @@ from menhir.core import database
 from menhir.core.app_directories import AppDirectories
 from menhir.core.geocoding import CityGeocoder
 from menhir.core.http_client import create_http_client
+from menhir.core.overpass import OverpassSearcher
 
 PACKAGE_DIRECTORY = Path(__file__).parent.parent
 WEB_DIRECTORY = PACKAGE_DIRECTORY / "web"
@@ -68,7 +69,7 @@ def create_app(
     app.middleware("http")(_add_security_headers)
     app.include_router(create_cities_router(CityGeocoder(http_client)))
     app.include_router(create_maps_router(directories, map_builder))
-    app.include_router(create_points_router(directories))
+    app.include_router(create_points_router(directories, OverpassSearcher(http_client)))
     app.include_router(create_open_pages_router(open_pages))
     app.mount("/i18n", StaticFiles(directory=TRANSLATIONS_DIRECTORY))
     app.mount("/", StaticFiles(directory=WEB_DIRECTORY, html=True))

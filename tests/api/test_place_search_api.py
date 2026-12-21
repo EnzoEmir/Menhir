@@ -26,8 +26,14 @@ def map_address(directories: AppDirectories, client: TestClient) -> str:
     return f"/api/maps/{map_project.id}"
 
 
+def parameters_with(**changes: object) -> dict[str, object]:
+    """Return the search parameters with these changes. A change to None removes it."""
+    parameters = {**PHARMACIES_NEARBY, **changes}
+    return {name: value for name, value in parameters.items() if value is not None}
+
+
 def search(client: TestClient, map_address: str, **changes: object) -> dict[str, Any]:
-    response = client.get(f"{map_address}/found-places", params={**PHARMACIES_NEARBY, **changes})
+    response = client.get(f"{map_address}/found-places", params=parameters_with(**changes))
     assert response.status_code == 200
     return response.json()
 
@@ -72,14 +78,20 @@ def test_accepted_place_is_saved_and_not_offered_again(
 
 
 @pytest.mark.parametrize(
-    "invalid_change", [{"category": "casino"}, {"radius_km": 0}, {"max_results": 0}]
+    "invalid_change",
+    [
+        {"category": "casino"},
+        {"category": "other"},
+        {"category": None, "text": "  "},
+        {"category": "pharmacy", "text": "bakery"},
+        {"radius_km": 0},
+        {"max_results": 0},
+    ],
 )
 def test_invalid_search_is_refused(
     client: TestClient, map_address: str, invalid_change: dict[str, Any]
 ) -> None:
-    response = client.get(
-        f"{map_address}/found-places", params={**PHARMACIES_NEARBY, **invalid_change}
-    )
+    response = client.get(f"{map_address}/found-places", params=parameters_with(**invalid_change))
 
     assert response.status_code == 422
 
@@ -88,3 +100,16 @@ def test_search_in_an_unknown_map_is_not_found(client: TestClient) -> None:
     response = client.get("/api/maps/999/found-places", params=PHARMACIES_NEARBY)
 
     assert response.status_code == 404
+
+
+def test_free_search_finds_by_name(client: TestClient, map_address: str) -> None:
+    results = search(client, map_address, category=None, text="granite")
+
+    assert [place["name"] for place in results["places"]] == ["Granite Pharmacy"]
+
+
+def test_online_search_without_internet_is_explained(client: TestClient, map_address: str) -> None:
+    response = client.get(f"{map_address}/found-places", params=parameters_with(online=True))
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "online_search_unavailable"
