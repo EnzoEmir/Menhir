@@ -82,6 +82,7 @@ Downloaded from their official releases into `tools/` and run as separate progra
 | --- | --- | --- |
 | [Nominatim](https://nominatim.org/) | [Usage policy](https://operations.osmfoundation.org/policies/nominatim/), data under ODbL | City search |
 | [Geofabrik](https://download.geofabrik.de/) | Data under ODbL | OpenStreetMap regional extracts |
+| [Overpass API](https://overpass-api.de/) | [Usage policy](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html), data under ODbL | Optional online search for the latest places |
 
 ## Map schema and shapes
 

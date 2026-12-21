@@ -103,3 +103,23 @@ def test_added_categories_can_be_hidden(page: Page, search_panel: Locator) -> No
         page.screenshot(clip={"x": 300, "y": 80, "width": 550, "height": 600})
         != picture_with_pharmacies
     )
+
+
+def test_something_else_is_found_by_name(page: Page, search_panel: Locator) -> None:
+    expect(search_panel.get_by_label("Name or kind of place")).to_be_hidden()
+    search_panel.get_by_label("What to find").select_option("Something else…")
+    search_panel.get_by_label("Name or kind of place").fill("granite")
+    search_panel.get_by_role("button", name="Search").click()
+
+    expect(search_panel.get_by_role("listitem")).to_have_count(1)
+    search_panel.get_by_role("button", name="Add Granite Pharmacy").click()
+    expect(page.locator("[data-category=pharmacy]")).to_be_attached()
+    assert saved_names(page) == ["Granite Pharmacy"]
+
+
+def test_online_search_problem_is_explained(search_panel: Locator) -> None:
+    search_panel.get_by_label("What to find").select_option("Pharmacies")
+    search_panel.get_by_label("Search online for the latest data").check()
+    search_panel.get_by_role("button", name="Search").click()
+
+    expect(search_panel.get_by_role("status")).to_contain_text("online search did not answer")

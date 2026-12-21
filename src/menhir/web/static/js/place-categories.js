@@ -13,6 +13,7 @@ const CATEGORY_PINS = {
   fuel_station: { icon: "fuel", color: PLACE_COLORS.gray },
   police: { icon: "police", color: PLACE_COLORS.blue },
   fire_station: { icon: "fire-station", color: PLACE_COLORS.orange },
+  other: { icon: "marker", color: PLACE_COLORS.gray },
 };
 
 // Turns a search result into the same details that a place added by hand has.

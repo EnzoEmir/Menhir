@@ -3,6 +3,7 @@ const KNOWN_ERRORS = new Set([
   "area_too_large",
   "city_search_unavailable",
   "map_not_found",
+  "online_search_unavailable",
   "place_not_found",
   "place_outside_map",
 ]);

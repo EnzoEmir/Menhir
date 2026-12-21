@@ -65,6 +65,7 @@
         <label data-category="supermarket" hidden><input type="checkbox" name="layer-group" value="supermarket" checked> <span data-message="category.supermarket"></span></label>
         <label data-category="fuel_station" hidden><input type="checkbox" name="layer-group" value="fuel_station" checked> <span data-message="category.fuel_station"></span></label>
         <label data-category="police" hidden><input type="checkbox" name="layer-group" value="police" checked> <span data-message="category.police"></span></label>
+        <label data-category="other" hidden><input type="checkbox" name="layer-group" value="other" checked> <span data-message="category.other"></span></label>
         <label data-category="fire_station" hidden><input type="checkbox" name="layer-group" value="fire_station" checked> <span data-message="category.fire_station"></span></label>
         <label><input type="checkbox" name="layer-group" value="streets" checked> <span data-message="layers.streets"></span></label>
         <label><input type="checkbox" name="layer-group" value="names" checked> <span data-message="layers.names"></span></label>
@@ -94,7 +95,13 @@
             <option value="fuel_station" data-message="category.fuel_station"></option>
             <option value="police" data-message="category.police"></option>
             <option value="fire_station" data-message="category.fire_station"></option>
+            <option value="other" data-message="search.something_else"></option>
           </select>
+        </div>
+        <div class="field" id="search-text-field" hidden>
+          <label for="search-text" data-message="search.text"></label>
+          <input id="search-text" name="text" type="text" maxlength="100" autocomplete="off" aria-describedby="search-text-hint">
+          <small id="search-text-hint" data-message="search.text.hint"></small>
         </div>
         <div class="field">
           <label for="search-origin" data-message="search.origin"></label>
@@ -106,6 +113,10 @@
           <label for="search-maximum" data-message="search.maximum"></label>
           <input id="search-maximum" name="maximum" type="number" min="1" max="500" value="30" required>
         </div>
+        <label class="checkbox-field">
+          <input type="checkbox" name="online">
+          <span><span data-message="search.online"></span> <small data-message="search.online.hint"></small></span>
+        </label>
         <div class="buttons">
           <button type="submit" class="primary" data-message="search.submit"></button>
           <button type="button" id="close-search" data-message="place.close"></button>

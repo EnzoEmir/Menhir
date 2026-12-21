@@ -4,6 +4,7 @@ import { createDetails } from "./place-categories.js";
 import { onPinClick, showFoundPlaces } from "./places-layer.js";
 
 const SCREEN_CENTER = "screen";
+const OTHER_CATEGORY = "other";
 
 const panel = document.getElementById("place-search");
 const form = document.getElementById("place-search-form");
@@ -16,6 +17,7 @@ const acceptAllButton = document.getElementById("accept-all");
 let search = null;
 
 export function connectPlaceSearch() {
+  form.elements.category.addEventListener("change", showTextField);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     showErrors(findPlaces);
@@ -74,12 +76,14 @@ async function findPlaces() {
   currentSearch.foundPlaces = [];
   currentSearch.acceptedCount = 0;
   showResults();
-  notice.textContent = message("search.searching");
+  const searchingKey = form.elements.online.checked ? "search.searching_online" : "search.searching";
+  notice.textContent = message(searchingKey);
   const { places, total_count: totalCount } = await searchPlaces(currentSearch.mapId, {
-    category: form.elements.category.value,
+    ...readWhatToFind(),
     ...readOrigin(),
     radius_km: form.elements.radius.value,
     max_results: form.elements.maximum.value,
+    online: form.elements.online.checked,
   });
   if (search !== currentSearch) {
     return;
@@ -91,6 +95,20 @@ async function findPlaces() {
   }));
   showResults();
   showResultCount(places.length, totalCount);
+}
+
+function showTextField() {
+  const isFreeSearch = form.elements.category.value === OTHER_CATEGORY;
+  document.getElementById("search-text-field").hidden = !isFreeSearch;
+  form.elements.text.required = isFreeSearch;
+  if (isFreeSearch) {
+    form.elements.text.focus();
+  }
+}
+
+function readWhatToFind() {
+  const category = form.elements.category.value;
+  return category === OTHER_CATEGORY ? { text: form.elements.text.value } : { category };
 }
 
 function readOrigin() {

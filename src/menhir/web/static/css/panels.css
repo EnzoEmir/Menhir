@@ -412,3 +412,15 @@ dialog label[for],
   display: block;
   font-weight: 400;
 }
+
+.checkbox-field {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin: 0 0 1rem;
+  cursor: pointer;
+}
+
+.checkbox-field small {
+  display: block;
+}
