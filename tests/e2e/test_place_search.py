@@ -1,7 +1,16 @@
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import FloatRect, Locator, Page, expect
 
-from tests.e2e.conftest import RunningApp
+from menhir.core.geography import distance_in_km
+from tests.e2e.conftest import RunningApp, wait_for_still_picture
+
+# The part of the map that the search panel leaves visible.
+MAP_BESIDE_PANEL = FloatRect(x=400, y=100, width=700, height=600)
+# Draws a circle with the module of the app, as the search panel does.
+CIRCLE_AROUND = """async ([latitude, longitude, radiusKm]) => {
+  const { circleAround } = await import("/static/js/search-area.js");
+  return circleAround({ latitude, longitude }, radiusKm).geometry.coordinates[0];
+}"""
 
 
 @pytest.fixture
@@ -32,7 +41,7 @@ def test_only_added_places_are_saved(page: Page, search_panel: Locator) -> None:
     expect(search_panel.get_by_role("listitem")).to_have_count(2)
     search_panel.get_by_role("button", name="Add Moss Pharmacy").click()
     expect(search_panel.get_by_role("listitem")).to_have_count(1)
-    search_panel.get_by_role("button", name="Close").click()
+    search_panel.get_by_role("button", name="Close", exact=True).click()
 
     expect(search_panel).to_be_hidden()
     assert saved_names(page) == ["Moss Pharmacy"]
@@ -61,7 +70,7 @@ def test_limits_are_explained(search_panel: Locator) -> None:
 
 
 def test_search_can_start_from_a_place_of_mine(page: Page, search_panel: Locator) -> None:
-    search_panel.get_by_role("button", name="Close").click()
+    search_panel.get_by_role("button", name="Close", exact=True).click()
     page.get_by_role("button", name="Add place").click()
     page.get_by_label("Location").fill("23.005, 5.005")
     page.get_by_label("Name", exact=True).fill("My house")
@@ -94,7 +103,7 @@ def test_added_categories_can_be_hidden(page: Page, search_panel: Locator) -> No
 
     expect(page.get_by_role("checkbox", name="Pharmacies")).to_be_checked()
     expect(page.get_by_role("checkbox", name="Police")).to_be_hidden()
-    search_panel.get_by_role("button", name="Close").click()
+    search_panel.get_by_role("button", name="Close", exact=True).click()
     page.wait_for_timeout(1000)
     picture_with_pharmacies = page.screenshot(clip={"x": 300, "y": 80, "width": 550, "height": 600})
     page.get_by_role("checkbox", name="Pharmacies").uncheck()
@@ -123,3 +132,32 @@ def test_online_search_problem_is_explained(search_panel: Locator) -> None:
     search_panel.get_by_role("button", name="Search").click()
 
     expect(search_panel.get_by_role("status")).to_contain_text("online search did not answer")
+
+
+def test_search_circle_ends_at_the_search_radius(page: Page, search_panel: Locator) -> None:
+    ring = page.evaluate(CIRCLE_AROUND, [-15.8, -47.9, 3])
+
+    distances = [
+        distance_in_km((-15.8, -47.9), (latitude, longitude)) for longitude, latitude in ring
+    ]
+    assert distances == pytest.approx([3] * len(ring), abs=0.001)
+    assert ring[0] == ring[-1]
+
+
+def test_map_shows_the_search_circle_while_the_panel_is_open(
+    page: Page, search_panel: Locator
+) -> None:
+    # Names move a little when something is drawn over them, so they are left out.
+    page.get_by_text("Layers", exact=True).click()
+    page.get_by_role("checkbox", name="Names").uncheck()
+    page.get_by_text("Layers", exact=True).click()
+    search_panel.get_by_label("Up to how many km away").fill("0.3")
+    with_small_circle = wait_for_still_picture(page, MAP_BESIDE_PANEL)
+
+    search_panel.get_by_label("Up to how many km away").fill("1")
+    with_large_circle = wait_for_still_picture(page, MAP_BESIDE_PANEL)
+    search_panel.get_by_role("button", name="Close", exact=True).click()
+    without_circle = wait_for_still_picture(page, MAP_BESIDE_PANEL)
+
+    assert with_large_circle != with_small_circle
+    assert without_circle not in (with_small_circle, with_large_circle)

@@ -2,6 +2,7 @@ import { acceptPlaces, searchPlaces } from "./api.js";
 import { formatNumber, message } from "./messages.js";
 import { createDetails } from "./place-categories.js";
 import { onPinClick, showFoundPlaces } from "./places-layer.js";
+import { hideSearchArea, showSearchArea } from "./search-area.js";
 
 const SCREEN_CENTER = "screen";
 const OTHER_CATEGORY = "other";
@@ -23,6 +24,8 @@ export function connectPlaceSearch() {
     showErrors(findPlaces);
   });
   acceptAllButton.addEventListener("click", () => showErrors(() => accept(search.foundPlaces)));
+  form.elements.radius.addEventListener("input", drawSearchArea);
+  originSelect.addEventListener("change", drawSearchArea);
   document.getElementById("close-search").addEventListener("click", closePlaceSearch);
 }
 
@@ -40,6 +43,9 @@ export function selectFoundPlacesByPin(map) {
 export function openPlaceSearch({ map, mapId, places, onAccepted, onClosed }) {
   search = { map, mapId, places, onAccepted, onClosed, foundPlaces: [], acceptedCount: 0 };
   showOrigins(places);
+  // The center of the screen moves with the map, and the circle with it.
+  map.on("move", drawSearchArea);
+  drawSearchArea();
   notice.textContent = "";
   showResults();
   panel.hidden = false;
@@ -53,6 +59,8 @@ export function closePlaceSearch() {
   const { map, onClosed } = search;
   search = null;
   panel.hidden = true;
+  map.off("move", drawSearchArea);
+  hideSearchArea(map);
   showFoundPlaces(map, []);
   onClosed();
 }
@@ -109,6 +117,12 @@ function showTextField() {
 function readWhatToFind() {
   const category = form.elements.category.value;
   return category === OTHER_CATEGORY ? { text: form.elements.text.value } : { category };
+}
+
+function drawSearchArea() {
+  if (search) {
+    showSearchArea(search.map, readOrigin(), Number(form.elements.radius.value));
+  }
 }
 
 function readOrigin() {

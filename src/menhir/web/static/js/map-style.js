@@ -158,6 +158,7 @@ export function createMapStyle(tilesUrl, visibleGroups, themeName = "screen") {
       "atlas-pages": NO_PINS,
       "atlas-page-numbers": NO_PINS,
       "drawn-area": NO_PINS,
+      "search-area": NO_PINS,
     },
     layers: createLayers(visibleGroups, THEMES[themeName]).map((layer) => ({
       ...layer,
@@ -189,6 +190,7 @@ function createLayers(visibleGroups, theme) {
     ...inGroups(["names", "streets"], streetNameLayers(theme)),
     ...inGroups(["names", "metro"], [metroStationNameLayer(theme)]),
     ...inGroups(["names"], placeNameLayers(theme)),
+    ...searchAreaLayers(theme),
     ...pinLayers("place", "places", theme).map((layer) => ({
       ...layer,
       filter: createPlaceFilter(visibleGroups),
@@ -453,6 +455,24 @@ function placeNameLayers(theme) {
       ],
       layout: { "symbol-sort-key": ["get", "rank"] },
     }),
+  ];
+}
+
+// The circle where places are searched, under the pins so that they stay readable.
+function searchAreaLayers(theme) {
+  return [
+    {
+      id: "search-area-fill",
+      type: "fill",
+      source: "search-area",
+      paint: { "fill-color": theme.metro, "fill-opacity": 0.08 },
+    },
+    {
+      id: "search-area-edge",
+      type: "line",
+      source: "search-area",
+      paint: { "line-color": theme.metro, "line-width": 2, "line-dasharray": [3, 2] },
+    },
   ];
 }
 
