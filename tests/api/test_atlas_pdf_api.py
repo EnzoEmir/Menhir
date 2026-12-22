@@ -17,6 +17,7 @@ from menhir.core.models import (
     MapProject,
     Point,
     PointDetails,
+    PrintFormat,
 )
 from menhir.core.print_atlas.atlas_plan import PlannedArea
 from menhir.core.print_atlas.renderer import PrintBrowserError
@@ -32,6 +33,7 @@ class FakeRenderer:
         self.may_draw = threading.Event()
         self.server_addresses: list[str] = []
         self.point_names: list[str] = []
+        self.pdf_files: list[str] = []
 
     def render_atlas(
         self,
@@ -43,8 +45,10 @@ class FakeRenderer:
         pdf_file: Path,
         report_progress: Callable[[int], None],
         stop_if_cancelled: Callable[[], None],
+        print_format: PrintFormat = PrintFormat.ATLAS,
     ) -> None:
         self.server_addresses.append(server_address)
+        self.pdf_files.append(pdf_file.name)
         self.point_names += [point.details.name for point in points]
         for drawn_count in range(1, len(sheets_of(planned_areas)) + 1):
             while not self.may_draw.wait(0.02):
@@ -106,6 +110,7 @@ def test_pdf_can_be_cancelled(client: TestClient, map_address: str) -> None:
     assert client.delete(f"{map_address}/atlas/pdf/progress").status_code == 204
 
     assert client.get(f"{map_address}/atlas/pdf/progress").json() == {
+        "print_format": None,
         "stage": None,
         "drawn_sheets": 0,
         "total_sheets": 0,
@@ -174,3 +179,22 @@ def test_places_hidden_on_the_map_are_left_out_of_the_atlas(
     progress_when(client, map_address, lambda p: p["stage"] == "ready")
 
     assert renderer.point_names == ["Home"]
+
+
+def test_wall_map_is_saved_apart_from_the_atlas(
+    client: TestClient, map_address: str, renderer: FakeRenderer
+) -> None:
+    renderer.may_draw.set()
+
+    client.post(f"{map_address}/atlas/pdf", params={"print_format": "wall_map"})
+    ready = progress_when(
+        client,
+        map_address,
+        lambda p: p["stage"] == "ready",
+    )
+
+    assert ready["print_format"] == "wall_map"
+    assert renderer.pdf_files == ["wall-map.pdf"]
+    wall_map = client.get(f"{map_address}/atlas/pdf/progress", params={"print_format": "wall_map"})
+    assert wall_map.json()["has_pdf"] is True
+    assert client.get(f"{map_address}/atlas/pdf/progress").json()["has_pdf"] is False

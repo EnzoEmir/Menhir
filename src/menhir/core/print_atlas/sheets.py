@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from menhir.core.models import BoundingBox, PageOrientation, PrintLevel
-from menhir.core.print_atlas.atlas_plan import LAYOUTS, PlannedArea
+from menhir.core.print_atlas.atlas_plan import PlannedArea
 from menhir.core.print_atlas.page_grid import (
     A4_LANDSCAPE,
     Direction,
@@ -24,6 +24,13 @@ class Sheet:
     neighbors: dict[Direction, int]
     # For street-level sheets, the overview page that shows where they are.
     overview_page: int | None
+    # Where the sheet goes among those of its area, counted from the top left from 0.
+    # A wall map needs it to put the sheets together.
+    area_number: int = 1
+    row: int = 0
+    column: int = 0
+    rows: int = 1
+    columns: int = 1
 
 
 @dataclass(frozen=True)
@@ -53,11 +60,10 @@ def sheets_of(planned_areas: list[PlannedArea]) -> list[Sheet]:
         for page in planned.grid.pages
     ]
     sheets = []
-    for planned in planned_areas:
-        if not planned.grid:
-            continue
+    printed_areas = [(planned, planned.grid) for planned in planned_areas if planned.grid]
+    for area_number, (planned, grid) in enumerate(printed_areas, start=1):
         level = planned.print_area.level
-        for page in planned.grid.pages:
+        for page in grid.pages:
             center = (
                 (page.area.south + page.area.north) / 2,
                 (page.area.west + page.area.east) / 2,
@@ -72,10 +78,15 @@ def sheets_of(planned_areas: list[PlannedArea]) -> list[Sheet]:
                     level=level,
                     area=page.area,
                     orientation=planned.print_area.orientation,
-                    layout=LAYOUTS[planned.print_area.orientation],
+                    layout=grid.layout,
                     scale=planned.print_area.scale,
                     neighbors=page.neighbors,
                     overview_page=overview_page if level is PrintLevel.DETAIL else None,
+                    area_number=area_number,
+                    row=page.row,
+                    column=page.column,
+                    rows=grid.rows,
+                    columns=grid.columns,
                 )
             )
     return sheets

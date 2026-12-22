@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 
-from menhir.core.models import BoundingBox, PageOrientation, PrintArea
+from menhir.core.models import BoundingBox, PageOrientation, PrintArea, PrintFormat
 from menhir.core.print_atlas.page_grid import (
     A4_LANDSCAPE,
     A4_PORTRAIT,
     PageGrid,
+    PageLayout,
     TooManyPagesError,
     build_page_grid,
 )
@@ -16,6 +17,11 @@ DEFAULT_DETAIL_SCALE = 10_000
 MAX_SUGGESTED_REGIONAL_PAGES = 20
 
 LAYOUTS = {PageOrientation.PORTRAIT: A4_PORTRAIT, PageOrientation.LANDSCAPE: A4_LANDSCAPE}
+# Sheets of a wall map have no footer: once glued, they make one map with one legend.
+WALL_MAP_LAYOUTS = {
+    orientation: PageLayout(layout.paper_width_mm, layout.paper_height_mm, footer_mm=0)
+    for orientation, layout in LAYOUTS.items()
+}
 
 
 @dataclass(frozen=True)
@@ -25,8 +31,15 @@ class PlannedArea:
     grid: PageGrid | None
 
 
-def plan_atlas(print_areas: list[PrintArea]) -> list[PlannedArea]:
+def layouts_for(print_format: PrintFormat) -> dict[PageOrientation, PageLayout]:
+    return WALL_MAP_LAYOUTS if print_format is PrintFormat.WALL_MAP else LAYOUTS
+
+
+def plan_atlas(
+    print_areas: list[PrintArea], print_format: PrintFormat = PrintFormat.ATLAS
+) -> list[PlannedArea]:
     """Lay out the pages of every area, numbered one after the other, in the given order."""
+    layouts = layouts_for(print_format)
     planned_areas = []
     next_page_number = 1
     for print_area in print_areas:
@@ -34,7 +47,7 @@ def plan_atlas(print_areas: list[PrintArea]) -> list[PlannedArea]:
             grid = build_page_grid(
                 print_area.bounding_box,
                 print_area.scale,
-                LAYOUTS[print_area.orientation],
+                layouts[print_area.orientation],
                 first_page_number=next_page_number,
             )
             next_page_number += len(grid.pages)

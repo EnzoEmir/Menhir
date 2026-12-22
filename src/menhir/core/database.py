@@ -18,6 +18,7 @@ from menhir.core.models import (
     PointDetails,
     PointSource,
     PrintArea,
+    PrintFormat,
     PrintLevel,
 )
 
@@ -263,6 +264,7 @@ def read_settings(connection: sqlite3.Connection) -> AppSettings:
             saved_values.get("hidden_layer_groups", defaults.hidden_layer_groups)
         ),
         print_style=saved_values.get("print_style", defaults.print_style),
+        print_format=PrintFormat(saved_values.get("print_format", defaults.print_format)),
     )
 
 
@@ -271,6 +273,7 @@ def save_settings(connection: sqlite3.Connection, settings: AppSettings) -> None
         "language": settings.language,
         "hidden_layer_groups": list(settings.hidden_layer_groups),
         "print_style": settings.print_style,
+        "print_format": settings.print_format,
     }
     with connection:
         connection.executemany(

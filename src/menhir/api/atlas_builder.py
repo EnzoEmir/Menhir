@@ -9,6 +9,7 @@ from pathlib import Path
 
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
+from menhir.core.models import PrintFormat
 from menhir.core.print_atlas import renderer
 from menhir.core.print_atlas.atlas_plan import plan_atlas
 from menhir.core.print_atlas.places_index import printed_points
@@ -40,6 +41,7 @@ class AtlasCancelledError(Exception):
 @dataclass
 class AtlasJob:
     map_project_id: int
+    print_format: PrintFormat = PrintFormat.ATLAS
     stage: AtlasStage = AtlasStage.INSTALLING_BROWSER
     drawn_sheets: int = 0
     total_sheets: int = 0
@@ -60,11 +62,16 @@ class AtlasBuilder:
         self._lock = threading.Lock()
         self._jobs: dict[int, AtlasJob] = {}
 
-    def start(self, map_project_id: int, server_address: str) -> None:
+    def start(
+        self,
+        map_project_id: int,
+        server_address: str,
+        print_format: PrintFormat = PrintFormat.ATLAS,
+    ) -> None:
         with self._lock:
             if any(job.thread and job.thread.is_alive() for job in self._jobs.values()):
                 raise AtlasBusyError
-            job = AtlasJob(map_project_id)
+            job = AtlasJob(map_project_id, print_format)
             job.thread = threading.Thread(target=self._run, args=(job, server_address))
             self._jobs[map_project_id] = job
         job.thread.start()
@@ -89,7 +96,7 @@ class AtlasBuilder:
                 print_areas = database.list_print_areas(connection, job.map_project_id)
                 points = database.list_points(connection, job.map_project_id)
                 settings = database.read_settings(connection)
-            planned_areas = plan_atlas(print_areas)
+            planned_areas = plan_atlas(print_areas, job.print_format)
             sheets = sheets_of(planned_areas)
             if map_project is None or not sheets:
                 job.failure = AtlasFailure.NO_SHEETS
@@ -103,9 +110,10 @@ class AtlasBuilder:
                 map_project,
                 planned_areas,
                 printed_points(points, settings.hidden_layer_groups),
-                self._directories.atlas_file(map_project.id),
+                self._directories.atlas_file(map_project.id, job.print_format),
                 lambda drawn_sheets: setattr(job, "drawn_sheets", drawn_sheets),
                 job.stop_if_cancelled,
+                job.print_format,
             )
             job.stage = AtlasStage.READY
         except AtlasCancelledError:

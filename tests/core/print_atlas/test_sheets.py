@@ -1,11 +1,14 @@
 from datetime import UTC, datetime
 
+import pytest
+
 from menhir.core.models import (
     BoundingBox,
     MapProject,
     MapStatus,
     PageOrientation,
     PrintArea,
+    PrintFormat,
     PrintLevel,
 )
 from menhir.core.print_atlas.atlas_document import build_atlas_data
@@ -89,3 +92,54 @@ def test_atlas_data_has_the_grid_and_neighbors_of_each_sheet() -> None:
     assert first_sheet["grid"]["first_column_label"] == "A"
     assert first_sheet["grid"]["first_row_label"] == "1"
     assert [line["label"] for line in first_sheet["grid"]["columns"]][:1] == ["B"]
+
+
+def test_wall_map_sheets_have_no_footer_so_each_covers_more_ground() -> None:
+    areas = [print_area(PrintLevel.DETAIL, TOWN, 10_000)]
+
+    atlas_grid = plan_atlas(areas)[0].grid
+    wall_map_grid = plan_atlas(areas, PrintFormat.WALL_MAP)[0].grid
+
+    assert atlas_grid and wall_map_grid
+    assert wall_map_grid.layout.map_height_mm == 297 - 2 * 10
+    atlas_sheet = atlas_grid.pages[0].area
+    wall_map_sheet = wall_map_grid.pages[0].area
+    # 277 mm of map instead of 259 mm, at the same scale.
+    assert (wall_map_sheet.north - wall_map_sheet.south) / (
+        atlas_sheet.north - atlas_sheet.south
+    ) == pytest.approx(277 / 259, rel=0.001)
+
+
+def test_wall_map_data_says_where_each_sheet_goes() -> None:
+    map_project = MapProject(1, "Stonefield", TOWN, MapStatus.READY, datetime.now(UTC))
+    planned_areas = plan_atlas(
+        [
+            print_area(PrintLevel.REGIONAL, TOWN, 25_000),
+            print_area(PrintLevel.DETAIL, BLOCK, 10_000),
+        ],
+        PrintFormat.WALL_MAP,
+    )
+    sheets = sheets_of(planned_areas)
+    overview_grid = planned_areas[0].grid
+    assert overview_grid
+
+    atlas = build_atlas_data(
+        map_project, sheet_index_of(TOWN, planned_areas), sheets, [], PrintFormat.WALL_MAP
+    )
+
+    assert atlas["format"] == "wall_map"
+    overview, block = atlas["areas"]
+    assert (overview["level"], overview["detail_number"], overview["first_page"]) == (
+        "regional",
+        None,
+        1,
+    )
+    assert (overview["rows"], overview["columns"]) == (overview_grid.rows, overview_grid.columns)
+    assert (block["level"], block["detail_number"]) == ("detail", 1)
+    assert block["first_page"] == len(overview_grid.pages) + 1
+    last_overview_sheet = atlas["sheets"][len(overview_grid.pages) - 1]
+    assert (last_overview_sheet["row"], last_overview_sheet["column"]) == (
+        overview_grid.rows - 1,
+        overview_grid.columns - 1,
+    )
+    assert atlas["sheets"][-1]["area_number"] == 2

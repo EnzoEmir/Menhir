@@ -13,7 +13,14 @@ from menhir.api.atlas_builder import (
 )
 from menhir.core import database
 from menhir.core.app_directories import AppDirectories
-from menhir.core.models import BoundingBox, MapProject, PageOrientation, PrintArea, PrintLevel
+from menhir.core.models import (
+    BoundingBox,
+    MapProject,
+    PageOrientation,
+    PrintArea,
+    PrintFormat,
+    PrintLevel,
+)
 from menhir.core.print_atlas.atlas_plan import (
     DEFAULT_DETAIL_SCALE,
     DETAIL_SCALES,
@@ -43,6 +50,8 @@ class AtlasPreview(BaseModel):
 
 
 class AtlasProgress(BaseModel):
+    # The format of the PDF being made, which may not be the one asked about.
+    print_format: PrintFormat | None = None
     stage: AtlasStage | None
     drawn_sheets: int = 0
     total_sheets: int = 0
@@ -66,7 +75,9 @@ def create_atlas_router(directories: AppDirectories, atlas_builder: AtlasBuilder
     router = APIRouter(prefix="/api")
 
     @router.get("/maps/{map_project_id}/atlas")
-    def preview_atlas(map_project_id: int) -> AtlasPreview:
+    def preview_atlas(
+        map_project_id: int, print_format: PrintFormat = PrintFormat.ATLAS
+    ) -> AtlasPreview:
         with database.open_database(directories.database_file) as connection:
             map_project = _require_map(database.get_map_project(connection, map_project_id))
             print_areas = database.list_print_areas(connection, map_project_id)
@@ -82,28 +93,33 @@ def create_atlas_router(directories: AppDirectories, atlas_builder: AtlasBuilder
                 ],
                 has_too_many_pages=planned.grid is None,
             )
-            for planned in plan_atlas(print_areas)
+            for planned in plan_atlas(print_areas, print_format)
         ]
         return AtlasPreview(areas=planned_areas)
 
     @router.post("/maps/{map_project_id}/atlas/pdf", status_code=202)
-    def make_pdf(map_project_id: int, request: Request) -> None:
+    def make_pdf(
+        map_project_id: int, request: Request, print_format: PrintFormat = PrintFormat.ATLAS
+    ) -> None:
         with database.open_database(directories.database_file) as connection:
             _require_map(database.get_map_project(connection, map_project_id))
         # The sheets are drawn by this same app, at the address the page came from.
         server_address = str(request.base_url).rstrip("/")
         try:
-            atlas_builder.start(map_project_id, server_address)
+            atlas_builder.start(map_project_id, server_address, print_format)
         except AtlasBusyError as error:
             raise HTTPException(409, "another_atlas_is_being_made") from error
 
     @router.get("/maps/{map_project_id}/atlas/pdf/progress")
-    def read_pdf_progress(map_project_id: int) -> AtlasProgress:
+    def read_pdf_progress(
+        map_project_id: int, print_format: PrintFormat = PrintFormat.ATLAS
+    ) -> AtlasProgress:
         job = atlas_builder.job_of(map_project_id)
-        has_pdf = directories.atlas_file(map_project_id).exists()
+        has_pdf = directories.atlas_file(map_project_id, print_format).exists()
         if job is None:
             return AtlasProgress(stage=None, has_pdf=has_pdf)
         return AtlasProgress(
+            print_format=job.print_format,
             stage=job.stage,
             drawn_sheets=job.drawn_sheets,
             total_sheets=job.total_sheets,
@@ -116,8 +132,8 @@ def create_atlas_router(directories: AppDirectories, atlas_builder: AtlasBuilder
         atlas_builder.cancel(map_project_id)
 
     @router.post("/maps/{map_project_id}/atlas/pdf/open", status_code=204)
-    def open_pdf(map_project_id: int) -> None:
-        atlas_file = directories.atlas_file(map_project_id)
+    def open_pdf(map_project_id: int, print_format: PrintFormat = PrintFormat.ATLAS) -> None:
+        atlas_file = directories.atlas_file(map_project_id, print_format)
         if not atlas_file.exists():
             raise HTTPException(404, "atlas_not_found")
         open_with_default_app(atlas_file)

@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from menhir.core.models import PrintFormat
+
 PROJECT_ROOT = Path(__file__).parents[3]
 
 
@@ -55,5 +57,8 @@ class AppDirectories:
     def tiles_file(self, map_project_id: int) -> Path:
         return self.map_directory(map_project_id) / "map.pmtiles"
 
-    def atlas_file(self, map_project_id: int) -> Path:
-        return self.map_directory(map_project_id) / "atlas.pdf"
+    def atlas_file(
+        self, map_project_id: int, print_format: PrintFormat = PrintFormat.ATLAS
+    ) -> Path:
+        name = "atlas.pdf" if print_format is PrintFormat.ATLAS else "wall-map.pdf"
+        return self.map_directory(map_project_id) / name

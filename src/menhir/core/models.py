@@ -20,12 +20,20 @@ LANGUAGES = ("en", "pt-BR")
 PRINT_STYLES = ("ink_saving", "black_and_white")
 
 
+class PrintFormat(StrEnum):
+    # A booklet: each page has a footer and arrows to the pages around it.
+    ATLAS = "atlas"
+    # Sheets to cut and glue into one large map.
+    WALL_MAP = "wall_map"
+
+
 @dataclass(frozen=True)
 class AppSettings:
     language: str = "en"
     # Saved as the hidden ones, so that groups added later start visible.
     hidden_layer_groups: tuple[str, ...] = ("boundaries",)
     print_style: str = "ink_saving"
+    print_format: PrintFormat = PrintFormat.WALL_MAP
 
 
 @dataclass(frozen=True)

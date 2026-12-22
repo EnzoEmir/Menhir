@@ -10,7 +10,7 @@ from typing import Any
 from playwright.sync_api import Browser, Error, Page, Route, sync_playwright
 
 from menhir.core.app_directories import AppDirectories
-from menhir.core.models import BoundingBox, MapProject, Point
+from menhir.core.models import BoundingBox, MapProject, Point, PrintFormat
 from menhir.core.print_atlas.atlas_document import build_atlas_data
 from menhir.core.print_atlas.atlas_plan import PlannedArea
 from menhir.core.print_atlas.sheets import Sheet, sheet_index_of, sheets_of
@@ -57,6 +57,7 @@ def render_atlas(
     pdf_file: Path,
     report_progress: Callable[[int], None],
     stop_if_cancelled: Callable[[], None],
+    print_format: PrintFormat = PrintFormat.ATLAS,
 ) -> None:
     """Draw the index and every sheet with the map of the running app, and save them as a PDF.
 
@@ -66,7 +67,7 @@ def render_atlas(
     _use_browsers_in(directories)
     sheets = sheets_of(planned_areas)
     sheet_index = sheet_index_of(map_project.bounding_box, planned_areas)
-    atlas_data = build_atlas_data(map_project, sheet_index, sheets, points)
+    atlas_data = build_atlas_data(map_project, sheet_index, sheets, points, print_format)
     pdf_file.parent.mkdir(parents=True, exist_ok=True)
     partial_file = pdf_file.with_name(f"partial-{pdf_file.name}")
     try:

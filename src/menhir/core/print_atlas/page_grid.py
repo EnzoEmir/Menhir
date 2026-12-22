@@ -7,6 +7,8 @@ from menhir.core.models import BoundingBox
 
 MILLIMETERS_PER_METER = 1000
 MAX_PAGES = 1000
+# How much map neighbor sheets share, so that nothing is lost where they meet.
+SHEET_OVERLAP_MM = 10
 
 
 class Direction(StrEnum):
@@ -71,7 +73,7 @@ def build_page_grid(
     area: BoundingBox,
     scale: int,
     layout: PageLayout,
-    overlap_mm: float = 10,
+    overlap_mm: float = SHEET_OVERLAP_MM,
     first_page_number: int = 1,
 ) -> PageGrid:
     """Split the area into pages of a fixed scale (1:scale) that overlap their neighbors.
