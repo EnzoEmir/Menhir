@@ -57,19 +57,17 @@ Choose **Find places**, pick what to look for, the point to search around and ho
 
 ![Searching for hospitals around a place](docs/screenshots/en/search.jpg)
 
-### Print an atlas
+### Print the map
 
-Choose **Print atlas**. Every numbered rectangle on the map is an A4 sheet. The overview covers the whole map at a small scale. Draw street-level areas over the parts you want in detail, like your neighborhood. Then choose **Create PDF** and print it.
+Choose **Print**. Every numbered rectangle on the map is an A4 sheet. The overview covers the whole map at a small scale. Draw street-level areas over the parts you want in detail, like your neighborhood. Then choose **Create PDF** and print it.
 
-![Planning the sheets of the atlas](docs/screenshots/en/print.jpg)
+![Planning the printed sheets](docs/screenshots/en/print.jpg)
 
-Each sheet has a 1 km grid with letters and numbers that are the same on every sheet, arrows to the neighbor sheets, a scale bar, a legend and the page of the overview that shows it. The first page is an index of all sheets, and the last pages list your places with their page and square.
+By default you get a wall map: sheets that you cut and glue into one large map for each area. The PDF starts with a plan of where each sheet goes. Each sheet has a large sheet number, cut marks and a striped strip that the next sheet covers, so the map lines up across the joins. The 1 km grid runs across the whole map, and the index of places gives the square of each place.
+
+To carry the map instead, change **Format** to **Atlas (booklet)**. Each sheet then has a 1 km grid with letters and numbers that are the same on every sheet, arrows to the neighbor sheets, a scale bar, a legend and the page of the overview that shows it. The first page is an index of all sheets, and the last pages list your places with their page and square.
 
 <img src="docs/screenshots/en/atlas.jpg" alt="A street-level sheet of the printed atlas" width="480">
-
-### Print a wall map
-
-**Print atlas** makes a wall map unless you change **Format** to **Atlas (booklet)**: the areas are printed as sheets that you cut and glue into one large map. The PDF starts with a plan of where each sheet goes. Each sheet has a large sheet number, cut marks and a striped strip that the next sheet covers, so the map lines up across the joins. The 1 km grid runs across the whole map, and the index of places gives the square of each place.
 
 ### Take your places to your phone
 

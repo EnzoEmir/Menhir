@@ -152,7 +152,7 @@
   "map.zoom_in": "Aproximar",
   "map.zoom_out": "Afastar",
   "map.attribution": "Mostrar créditos",
-  "print.open": "Imprimir atlas",
+  "print.open": "Imprimir",
   "print.intro": "Escolha o que vai para o papel. Cada retângulo numerado no mapa é uma folha A4.",
   "print.overview": "Visão geral",
   "print.overview.hint": "O mapa inteiro, com as vias principais e as cidades.",

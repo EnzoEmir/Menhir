@@ -26,8 +26,8 @@ def test_atlas_pdf_is_made_and_opened(
         details = PointDetails("Old Mill", "marker", "#c62828")
         database.create_manual_point(connection, map_project.id, details, *middle)
     page.goto(running_app.address)
-    page.get_by_role("button", name="Print atlas").click()
-    print_panel = page.get_by_role("region", name="Print atlas")
+    page.get_by_role("button", name="Print").click()
+    print_panel = page.get_by_role("region", name="Print")
     print_panel.get_by_label("Format").select_option("Atlas (booklet)")
     print_panel.get_by_role("button", name="Use what is on screen").click()
     expect(print_panel.get_by_text("Total: 5 sheets of map.")).to_be_visible()
@@ -52,7 +52,7 @@ def test_atlas_pdf_is_made_and_opened(
 
     # The choice is remembered.
     page.reload()
-    page.get_by_role("button", name="Print atlas").click()
+    page.get_by_role("button", name="Print").click()
     expect(print_panel.get_by_label("Format")).to_have_value("atlas")
 
 
@@ -63,8 +63,8 @@ def test_wall_map_pdf_has_an_assembly_page_and_upright_sheets(
     monkeypatch.setattr(atlas, "open_with_default_app", opened_files.append)
     running_app.add_ready_map("Stonefield")
     page.goto(running_app.address)
-    page.get_by_role("button", name="Print atlas").click()
-    print_panel = page.get_by_role("region", name="Print atlas")
+    page.get_by_role("button", name="Print").click()
+    print_panel = page.get_by_role("region", name="Print")
     # The wall map is what comes chosen.
     expect(print_panel.get_by_label("Format")).to_have_value("wall_map")
     expect(print_panel.get_by_text("Sheets to cut and glue")).to_be_visible()

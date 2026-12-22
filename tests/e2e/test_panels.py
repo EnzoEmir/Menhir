@@ -14,7 +14,7 @@ def map_page(page: Page, running_app: RunningApp) -> Page:
 
 @pytest.mark.parametrize(
     ("open_button", "panel_name"),
-    [("Find places", "Find places"), ("Print atlas", "Print atlas")],
+    [("Find places", "Find places"), ("Print", "Print")],
 )
 def test_panels_close_with_the_button_at_their_top(
     map_page: Page, open_button: str, panel_name: str

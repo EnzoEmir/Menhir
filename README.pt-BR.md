@@ -57,19 +57,17 @@ Escolha **Buscar lugares**, o que procurar, o ponto em volta do qual buscar e at
 
 ![Busca de hospitais em volta de um lugar](docs/screenshots/pt-BR/search.jpg)
 
-### Imprimir um atlas
+### Imprimir o mapa
 
-Escolha **Imprimir atlas**. Cada retângulo numerado no mapa é uma folha A4. A visão geral cobre o mapa inteiro, em escala pequena. Desenhe áreas em nível de rua sobre as partes que quer ver em detalhe, como o seu bairro. Depois, escolha **Criar PDF** e imprima.
+Escolha **Imprimir**. Cada retângulo numerado no mapa é uma folha A4. A visão geral cobre o mapa inteiro, em escala pequena. Desenhe áreas em nível de rua sobre as partes que quer ver em detalhe, como o seu bairro. Depois, escolha **Criar PDF** e imprima.
 
-![Planejamento das folhas do atlas](docs/screenshots/pt-BR/print.jpg)
+![Planejamento das folhas impressas](docs/screenshots/pt-BR/print.jpg)
 
-Cada folha tem uma grade de 1 km com letras e números que são os mesmos em todas as folhas, setas para as folhas vizinhas, escala, legenda e a página da visão geral onde ela aparece. A primeira página é um índice de todas as folhas, e as últimas listam os seus lugares com a página e o quadrado de cada um.
+O padrão é o mapa de parede: folhas que você recorta e cola num mapa grande para cada área. O PDF começa com um esquema de onde vai cada folha. Cada folha tem o número dela em destaque, marcas de corte e uma faixa listrada que a próxima folha cobre, para o mapa ficar alinhado nas emendas. A grade de 1 km atravessa o mapa inteiro, e o índice de lugares mostra o quadrado de cada lugar.
+
+Para levar o mapa com você, mude o **Formato** para **Atlas (livro)**. Aí cada folha tem uma grade de 1 km com letras e números que são os mesmos em todas as folhas, setas para as folhas vizinhas, escala, legenda e a página da visão geral onde ela aparece. A primeira página é um índice de todas as folhas, e as últimas listam os seus lugares com a página e o quadrado de cada um.
 
 <img src="docs/screenshots/pt-BR/atlas.jpg" alt="Uma folha em nível de rua do atlas impresso" width="480">
-
-### Imprimir um mapa de parede
-
-**Imprimir atlas** faz um mapa de parede, a não ser que você mude o **Formato** para **Atlas (livro)**: as áreas saem como folhas que você recorta e cola num mapa grande. O PDF começa com um esquema de onde vai cada folha. Cada folha tem o número dela em destaque, marcas de corte e uma faixa listrada que a próxima folha cobre, para o mapa ficar alinhado nas emendas. A grade de 1 km atravessa o mapa inteiro, e o índice de lugares mostra o quadrado de cada lugar.
 
 ### Levar os lugares para o celular
 

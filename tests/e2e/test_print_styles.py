@@ -42,8 +42,8 @@ def map_page(page: Page, running_app: RunningApp, problems: list[str]) -> Page:
 
 
 def open_print_panel(page: Page) -> Locator:
-    page.get_by_role("button", name="Print atlas").click()
-    panel = page.get_by_role("region", name="Print atlas")
+    page.get_by_role("button", name="Print").click()
+    panel = page.get_by_role("region", name="Print")
     expect(panel.get_by_text("Total:")).to_be_visible()
     return panel
 

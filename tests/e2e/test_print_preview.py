@@ -11,8 +11,8 @@ MAP_BESIDE_PANEL: FloatRect = {"x": 400, "y": 100, "width": 650, "height": 600}
 def print_panel(page: Page, running_app: RunningApp) -> Locator:
     running_app.add_ready_map("Stonefield")
     page.goto(running_app.address)
-    page.get_by_role("button", name="Print atlas").click()
-    panel = page.get_by_role("region", name="Print atlas")
+    page.get_by_role("button", name="Print").click()
+    panel = page.get_by_role("region", name="Print")
     expect(panel.get_by_text("Total:")).to_be_visible()
     return panel
 
@@ -97,7 +97,7 @@ def test_closing_removes_the_grid(page: Page, print_panel: Locator) -> None:
     print_panel.get_by_role("button", name="Close", exact=True).click()
     map_without_grid = wait_for_still_picture(page, MAP_BESIDE_PANEL)
 
-    page.get_by_role("button", name="Print atlas").click()
+    page.get_by_role("button", name="Print").click()
     expect(print_panel.get_by_text("Total:")).to_be_visible()
     assert wait_for_still_picture(page, MAP_BESIDE_PANEL) != map_without_grid
 

@@ -152,7 +152,7 @@
   "map.zoom_in": "Zoom in",
   "map.zoom_out": "Zoom out",
   "map.attribution": "Show credits",
-  "print.open": "Print atlas",
+  "print.open": "Print",
   "print.intro": "Choose what goes on paper. Each numbered rectangle on the map is one A4 sheet.",
   "print.overview": "Overview",
   "print.overview.hint": "The whole map, with main roads and towns.",
