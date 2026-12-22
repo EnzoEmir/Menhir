@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import osmium
@@ -5,7 +6,7 @@ import pytest
 from osmium.osm.mutable import Node, Relation, Way
 
 from menhir.core.models import BoundingBox
-from menhir.core.osm_clip import clip_extract
+from menhir.core.osm_clip import clip_extract, read_data_date
 
 AREA = BoundingBox(south=1.0, west=10.0, north=2.0, east=11.0)
 
@@ -20,7 +21,10 @@ def extract_file(tmp_path: Path) -> Path:
     folder = tmp_path / "São João"
     folder.mkdir()
     extract_file = folder / "region.osm.pbf"
-    with osmium.SimpleWriter(extract_file) as writer:
+    header = osmium.io.Header()
+    # Geofabrik writes the moment its copy of OpenStreetMap was taken.
+    header.set("osmosis_replication_timestamp", "2026-01-02T21:21:19Z")
+    with osmium.SimpleWriter(extract_file, header=header) as writer:
         writer.add_node(Node(id=INSIDE_SHOP, location=(10.5, 1.5), tags={"shop": "bakery"}))
         writer.add_node(Node(id=INSIDE_CORNER, location=(10.9, 1.5)))
         writer.add_node(Node(id=OUTSIDE_CORNER, location=(11.1, 1.5)))
@@ -117,3 +121,19 @@ def test_cancelled_clip_leaves_no_file(extract_file: Path) -> None:
         clip_extract(extract_file, AREA, clipped_file, cancel)
 
     assert list(clipped_file.parent.iterdir()) == []
+
+
+def test_clip_keeps_the_date_of_the_data(extract_file: Path, tmp_path: Path) -> None:
+    clipped_file = tmp_path / "area.osm.pbf"
+
+    clip_extract(extract_file, AREA, clipped_file, lambda: None)
+
+    assert read_data_date(clipped_file) == date(2026, 1, 2)
+
+
+def test_files_without_a_date_have_none(tmp_path: Path) -> None:
+    undated_file = tmp_path / "undated.osm.pbf"
+    with osmium.SimpleWriter(undated_file) as writer:
+        writer.add_node(Node(id=1, location=(10.5, 1.5)))
+
+    assert read_data_date(undated_file) is None

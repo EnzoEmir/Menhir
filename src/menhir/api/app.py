@@ -22,6 +22,7 @@ from menhir.core import database
 from menhir.core.app_directories import AppDirectories
 from menhir.core.geocoding import CityGeocoder
 from menhir.core.http_client import create_http_client
+from menhir.core.models import MapStatus
 from menhir.core.overpass import OverpassSearcher
 
 PACKAGE_DIRECTORY = Path(__file__).parent.parent
@@ -100,7 +101,12 @@ def _register_script_types() -> None:
 def _prepare_database(directories: AppDirectories) -> None:
     # Creates or upgrades the database now, so that simultaneous requests do not race to do it.
     with database.open_database(directories.database_file) as connection:
-        database.fail_unfinished_map_projects(connection)
+        for map_project in database.list_map_projects(connection):
+            if map_project.status in (MapStatus.PENDING, MapStatus.PROCESSING):
+                # Stopped while being built: an update left the previous map in place.
+                has_map = directories.tiles_file(map_project.id).exists()
+                status = MapStatus.READY if has_map else MapStatus.FAILED
+                database.update_map_project_status(connection, map_project.id, status)
 
 
 async def _refuse_requests_from_other_sites(

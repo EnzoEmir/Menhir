@@ -24,6 +24,8 @@ from menhir.core.osm_download import (
 EXTRACT_CONTENT = b"fictional osm extract" * 10_000
 LATEST_URL = "https://example.test/stonefield-latest.osm.pbf"
 DATED_URL = "https://example.test/stonefield-260101.osm.pbf"
+NEXT_DAY_URL = "https://example.test/stonefield-260102.osm.pbf"
+NEXT_DAY_CONTENT = b"newer fictional osm extract" * 10_000
 STONEFIELD = OsmExtract(region_id="fictional/stonefield", name="Stonefield", url=LATEST_URL)
 
 
@@ -46,6 +48,8 @@ class FakeGeofabrik:
         self.content = EXTRACT_CONTENT
         self.is_online = True
         self.request_count = 0
+        self.downloaded_urls: list[str] = []
+        self.has_next_day = False
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         self.request_count += 1
@@ -60,11 +64,21 @@ class FakeGeofabrik:
                 ]
                 return httpx2.Response(200, json={"features": regions})
             case address if address == LATEST_URL:
-                return httpx2.Response(307, headers={"Location": DATED_URL})
+                latest = NEXT_DAY_URL if self.has_next_day else DATED_URL
+                return httpx2.Response(307, headers={"Location": latest})
             case address if address == f"{DATED_URL}.md5":
                 return httpx2.Response(200, text=f"{self.checksum}  stonefield-260101.osm.pbf\n")
             case address if address == DATED_URL:
+                if request.method == "GET":
+                    self.downloaded_urls.append(address)
                 return httpx2.Response(200, content=self.content)
+            case address if address == f"{NEXT_DAY_URL}.md5":
+                checksum = hashlib.md5(NEXT_DAY_CONTENT).hexdigest()
+                return httpx2.Response(200, text=f"{checksum}  stonefield-260102.osm.pbf\n")
+            case address if address == NEXT_DAY_URL:
+                if request.method == "GET":
+                    self.downloaded_urls.append(address)
+                return httpx2.Response(200, content=NEXT_DAY_CONTENT)
         return httpx2.Response(404)
 
 
@@ -125,6 +139,33 @@ def test_cached_extract_is_reused_without_internet(
 
     assert download_extract(http_client, STONEFIELD, tmp_path, ignore_progress) == downloaded_file
     assert geofabrik.request_count == requests_before
+
+
+def test_newer_extract_replaces_the_cached_one_when_asked(
+    geofabrik: FakeGeofabrik, http_client: httpx2.Client, tmp_path: Path
+) -> None:
+    download_extract(http_client, STONEFIELD, tmp_path, ignore_progress)
+    geofabrik.has_next_day = True
+
+    extract_file = download_extract(
+        http_client, STONEFIELD, tmp_path, ignore_progress, check_for_newer=True
+    )
+
+    assert extract_file.read_bytes() == NEXT_DAY_CONTENT
+    assert geofabrik.downloaded_urls == [DATED_URL, NEXT_DAY_URL]
+
+
+def test_cached_extract_that_is_still_the_latest_is_not_downloaded_again(
+    geofabrik: FakeGeofabrik, http_client: httpx2.Client, tmp_path: Path
+) -> None:
+    download_extract(http_client, STONEFIELD, tmp_path, ignore_progress)
+
+    extract_file = download_extract(
+        http_client, STONEFIELD, tmp_path, ignore_progress, check_for_newer=True
+    )
+
+    assert extract_file.read_bytes() == EXTRACT_CONTENT
+    assert geofabrik.downloaded_urls == [DATED_URL]
 
 
 def test_corrupted_download_leaves_no_file(

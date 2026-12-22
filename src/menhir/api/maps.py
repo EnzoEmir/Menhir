@@ -1,4 +1,5 @@
 import shutil
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
@@ -12,6 +13,7 @@ from menhir.core.app_directories import AppDirectories
 from menhir.core.geography import expand_by_margin, size_in_km
 from menhir.core.map_build import BuildProgress
 from menhir.core.models import BoundingBox, MapProject, MapStatus
+from menhir.core.osm_clip import read_data_date
 
 MAX_MAP_SIDE_KM = 300
 
@@ -26,6 +28,14 @@ class BuildReport(BaseModel):
     status: MapStatus
     progress: BuildProgress | None
     failure: BuildFailure | None
+    is_update: bool = False
+    # Why the last update did not finish. The map stays ready, with its previous data.
+    update_failure: BuildFailure | None = None
+
+
+class MapData(BaseModel):
+    # The day the OpenStreetMap data was taken, unknown for maps made by older versions.
+    data_date: date | None
 
 
 def create_maps_router(
@@ -40,9 +50,9 @@ def create_maps_router(
             raise HTTPException(404, "map_not_found")
         return map_project
 
-    def start_build(map_project: MapProject) -> None:
+    def start_build(map_project: MapProject, *, is_update: bool = False) -> None:
         try:
-            map_builder.start(map_project)
+            map_builder.start(map_project, is_update=is_update)
         except BuilderBusyError as error:
             raise HTTPException(409, "another_map_is_being_built") from error
 
@@ -80,11 +90,40 @@ def create_maps_router(
         progress = map_builder.progress_of(map_project_id)
         status = find_map(map_project_id).status
         failure = map_builder.failure_of(map_project_id) if status is MapStatus.FAILED else None
-        return BuildReport(status=status, progress=progress, failure=failure)
+        return BuildReport(
+            status=status,
+            progress=progress,
+            failure=failure,
+            is_update=map_builder.is_updating(map_project_id),
+            update_failure=map_builder.update_failure_of(map_project_id),
+        )
 
     @router.post("/{map_project_id}/build", status_code=202)
     def retry_build(map_project_id: int) -> None:
         start_build(find_map(map_project_id))
+
+    @router.delete("/{map_project_id}/build", status_code=204)
+    def cancel_update(map_project_id: int) -> None:
+        """Stop an update. The map goes back to its previous data."""
+        if map_builder.is_updating(map_project_id):
+            map_builder.cancel(map_project_id)
+
+    @router.post("/{map_project_id}/update", status_code=202)
+    def update_map(map_project_id: int) -> None:
+        """Download the latest data of the map and draw it again, keeping its places."""
+        map_project = find_map(map_project_id)
+        if map_project.status is not MapStatus.READY:
+            raise HTTPException(409, "map_not_ready")
+        # The atlas is drawn from the map file, which the update replaces.
+        atlas_builder.cancel(map_project_id)
+        start_build(map_project, is_update=True)
+
+    @router.get("/{map_project_id}/data")
+    def read_map_data(map_project_id: int) -> MapData:
+        find_map(map_project_id)
+        clipped_extract = directories.clipped_extract(map_project_id)
+        data_date = read_data_date(clipped_extract) if clipped_extract.exists() else None
+        return MapData(data_date=data_date)
 
     # The map library reads small pieces of this file with HTTP range requests.
     @router.get("/{map_project_id}/map.pmtiles", response_class=FileResponse)

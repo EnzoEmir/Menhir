@@ -152,15 +152,6 @@ def update_map_project_status(
         )
 
 
-def fail_unfinished_map_projects(connection: sqlite3.Connection) -> None:
-    """Mark as failed the maps that were still being built when the app stopped."""
-    with connection:
-        connection.execute(
-            "UPDATE map_projects SET status = ? WHERE status IN (?, ?)",
-            (MapStatus.FAILED, MapStatus.PENDING, MapStatus.PROCESSING),
-        )
-
-
 def delete_map_project(connection: sqlite3.Connection, map_project_id: int) -> None:
     """Delete the map project and all of its points."""
     with connection:

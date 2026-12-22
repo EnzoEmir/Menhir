@@ -45,6 +45,10 @@ class AppDirectories:
     def map_directory(self, map_project_id: int) -> Path:
         return self.data / "maps" / str(map_project_id)
 
+    def map_build_directory(self, map_project_id: int) -> Path:
+        # The finished map stays untouched until the new one is done.
+        return self.map_directory(map_project_id) / "building"
+
     def clipped_extract(self, map_project_id: int) -> Path:
         return self.map_directory(map_project_id) / "area.osm.pbf"
 

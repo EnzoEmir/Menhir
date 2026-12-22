@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterable, Iterator
+from datetime import date, datetime
 from pathlib import Path
 
 import osmium
@@ -7,6 +8,8 @@ from osmium.osm import NODE, RELATION, WAY, Box
 from menhir.core.models import BoundingBox
 
 OBJECTS_BETWEEN_CHECKS = 100_000
+# Where Geofabrik writes the moment its copy of OpenStreetMap was taken.
+DATA_TIMESTAMP_OPTION = "osmosis_replication_timestamp"
 
 
 def clip_extract(
@@ -71,10 +74,28 @@ def _write_objects(
 ) -> None:
     header = osmium.io.Header()
     header.add_box(Box(area.west, area.south, area.east, area.north))
+    data_timestamp = _header_of(extract_file).get(DATA_TIMESTAMP_OPTION)
+    if data_timestamp:
+        header.set(DATA_TIMESTAMP_OPTION, data_timestamp)
     objects_to_write = osmium.FileProcessor(extract_file).with_filter(kept_objects.id_filter())
     with osmium.SimpleWriter(output_file, header=header, overwrite=True) as writer:
         for osm_object in _cancellable(objects_to_write, stop_if_cancelled):
             writer.add(osm_object)
+
+
+def read_data_date(osm_file: Path) -> date | None:
+    """The day the OpenStreetMap data in the file was taken, if the file says it."""
+    timestamp = _header_of(osm_file).get(DATA_TIMESTAMP_OPTION)
+    try:
+        return datetime.fromisoformat(timestamp).date() if timestamp else None
+    except ValueError:
+        return None
+
+
+def _header_of(osm_file: Path) -> osmium.io.Header:
+    # The path itself, not its text: osmium misreads text with accents on Windows.
+    with osmium.io.Reader(osm_file, osmium.osm.osm_entity_bits.NOTHING) as reader:
+        return reader.header()
 
 
 def _cancellable[OsmObject](

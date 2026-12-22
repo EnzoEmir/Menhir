@@ -142,7 +142,13 @@ def test_map_left_unfinished_by_a_closed_app_can_be_retried(
     with TestClient(create_app(directories), base_url="http://127.0.0.1") as reopened_app:
         build = reopened_app.get(f"/api/maps/{map_project.id}/build").json()
 
-    assert build == {"status": "failed", "progress": None, "failure": "interrupted"}
+    assert build == {
+        "status": "failed",
+        "progress": None,
+        "failure": "interrupted",
+        "is_update": False,
+        "update_failure": None,
+    }
 
 
 @pytest.mark.parametrize(
@@ -177,3 +183,103 @@ def test_unknown_map_is_not_found(client: TestClient, map_project: MapProject) -
     assert client.get("/api/maps/999/build").status_code == 404
     assert client.post("/api/maps/999/build").status_code == 404
     assert client.delete("/api/maps/999").status_code == 404
+
+
+def ready_map_with_places(client: TestClient, map_build: FakeMapBuild) -> int:
+    map_project_id = create_map(client)
+    map_build.finish()
+    wait_until_build_ends(client, map_project_id)
+    place = {
+        "details": {"name": "Lighthouse", "icon": "star", "color": "#c0392b", "notes": ""},
+        "latitude": 1.05,
+        "longitude": 10.05,
+    }
+    client.post(f"/api/maps/{map_project_id}/points", json=place)
+    map_build.wait_again()
+    return map_project_id
+
+
+def test_update_draws_the_map_again_with_newer_data_and_keeps_the_places(
+    client: TestClient, map_build: FakeMapBuild
+) -> None:
+    map_project_id = ready_map_with_places(client, map_build)
+
+    assert client.post(f"/api/maps/{map_project_id}/update").status_code == 202
+    updating = client.get(f"/api/maps/{map_project_id}/build").json()
+    assert (updating["status"], updating["is_update"]) == ("processing", True)
+
+    map_build.finish()
+    updated = wait_until_build_ends(client, map_project_id)
+    assert (updated["status"], updated["update_failure"]) == ("ready", None)
+    assert map_build.refreshed_data == [False, True]
+    places = client.get(f"/api/maps/{map_project_id}/points").json()
+    assert [place["details"]["name"] for place in places] == ["Lighthouse"]
+
+
+def test_failed_update_keeps_the_map_ready_and_says_why(
+    client: TestClient, map_build: FakeMapBuild
+) -> None:
+    map_project_id = ready_map_with_places(client, map_build)
+    client.post(f"/api/maps/{map_project_id}/update")
+
+    map_build.fail(DownloadError())
+
+    failed_update = wait_until_build_ends(client, map_project_id)
+    assert failed_update["status"] == "ready"
+    assert failed_update["failure"] is None
+    assert failed_update["update_failure"] == "download_failed"
+    assert client.get(f"/api/maps/{map_project_id}/map.pmtiles").status_code == 200
+
+
+def test_cancelled_update_keeps_the_map(client: TestClient, map_build: FakeMapBuild) -> None:
+    map_project_id = ready_map_with_places(client, map_build)
+    client.post(f"/api/maps/{map_project_id}/update")
+
+    assert client.delete(f"/api/maps/{map_project_id}/build").status_code == 204
+
+    cancelled_update = client.get(f"/api/maps/{map_project_id}/build").json()
+    assert cancelled_update["status"] == "ready"
+    assert cancelled_update["update_failure"] == "interrupted"
+    assert len(client.get("/api/maps").json()) == 1
+
+
+def test_map_that_is_not_ready_cannot_be_updated(client: TestClient) -> None:
+    map_project_id = create_map(client)
+
+    response = client.post(f"/api/maps/{map_project_id}/update")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "map_not_ready"
+
+
+def test_cancelling_a_new_map_build_this_way_does_nothing(
+    client: TestClient, map_build: FakeMapBuild
+) -> None:
+    map_project_id = create_map(client)
+
+    assert client.delete(f"/api/maps/{map_project_id}/build").status_code == 204
+
+    assert client.get(f"/api/maps/{map_project_id}/build").json()["status"] == "processing"
+    map_build.finish()
+
+
+def test_update_stopped_by_a_closed_app_leaves_the_map_ready(
+    directories: AppDirectories, map_project: MapProject
+) -> None:
+    directories.tiles_file(map_project.id).parent.mkdir(parents=True)
+    directories.tiles_file(map_project.id).write_bytes(b"previous map")
+    with database.open_database(directories.database_file) as connection:
+        database.update_map_project_status(connection, map_project.id, MapStatus.PROCESSING)
+
+    create_app(directories)
+
+    with database.open_database(directories.database_file) as connection:
+        reopened_map = database.get_map_project(connection, map_project.id)
+    assert reopened_map is not None
+    assert reopened_map.status is MapStatus.READY
+
+
+def test_data_date_is_unknown_without_dated_data(
+    client: TestClient, map_project: MapProject
+) -> None:
+    assert client.get(f"/api/maps/{map_project.id}/data").json() == {"data_date": None}

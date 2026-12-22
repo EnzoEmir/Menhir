@@ -37,6 +37,8 @@ class BuildCancelledError(Exception):
 @dataclass
 class RunningBuild:
     map_project_id: int
+    # An update keeps the finished map, which stays usable if the update fails.
+    is_update: bool = False
     progress: BuildProgress | None = None
     is_cancelled: threading.Event = field(default_factory=threading.Event)
     thread: threading.Thread | None = None
@@ -55,18 +57,21 @@ class MapBuilder:
         self._lock = threading.Lock()
         self._running_build: RunningBuild | None = None
         self._failures: dict[int, BuildFailure] = {}
+        self._update_failures: dict[int, BuildFailure] = {}
 
     def is_busy(self) -> bool:
         return self._running_build is not None
 
-    def start(self, map_project: MapProject) -> None:
+    def start(self, map_project: MapProject, *, is_update: bool = False) -> None:
+        """Build the map. An update downloads newer data and keeps the old map if it fails."""
         with self._lock:
             if self._running_build:
                 raise BuilderBusyError
-            build = RunningBuild(map_project.id)
+            build = RunningBuild(map_project.id, is_update)
             build.thread = threading.Thread(target=self._run, args=(build, map_project))
             self._running_build = build
         self._failures.pop(map_project.id, None)
+        self._update_failures.pop(map_project.id, None)
         self._save_status(map_project.id, MapStatus.PROCESSING)
         build.thread.start()
 
@@ -74,8 +79,16 @@ class MapBuilder:
         build = self._running_build
         return build.progress if build and build.map_project_id == map_project_id else None
 
+    def is_updating(self, map_project_id: int) -> bool:
+        build = self._running_build
+        return bool(build and build.map_project_id == map_project_id and build.is_update)
+
     def failure_of(self, map_project_id: int) -> BuildFailure:
         return self._failures.get(map_project_id, BuildFailure.INTERRUPTED)
+
+    def update_failure_of(self, map_project_id: int) -> BuildFailure | None:
+        """Why the last update of this ready map did not finish, if it did not."""
+        return self._update_failures.get(map_project_id)
 
     def cancel(self, map_project_id: int) -> None:
         """Stop the build of this map, if it is running, and wait until it ends."""
@@ -93,7 +106,7 @@ class MapBuilder:
         def save_progress(progress: BuildProgress) -> None:
             build.progress = progress
 
-        final_status = MapStatus.FAILED
+        failure: BuildFailure | None = None
         try:
             map_build.build_map(
                 self._directories,
@@ -101,16 +114,26 @@ class MapBuilder:
                 map_project,
                 save_progress,
                 build.stop_if_cancelled,
+                refresh_data=build.is_update,
             )
-            final_status = MapStatus.READY
         except BuildCancelledError:
-            self._failures[map_project.id] = BuildFailure.INTERRUPTED
+            failure = BuildFailure.INTERRUPTED
         except Exception as error:
             logging.exception("The map could not be built")
-            self._failures[map_project.id] = _classify_failure(error)
+            failure = _classify_failure(error)
         finally:
-            self._save_status(map_project.id, final_status)
-            self._running_build = None
+            self._finish(build, failure)
+
+    def _finish(self, build: RunningBuild, failure: BuildFailure | None) -> None:
+        map_project_id = build.map_project_id
+        has_map = self._directories.tiles_file(map_project_id).exists()
+        if failure and build.is_update and has_map:
+            self._update_failures[map_project_id] = failure
+        elif failure:
+            self._failures[map_project_id] = failure
+        is_usable = failure is None or (build.is_update and has_map)
+        self._save_status(map_project_id, MapStatus.READY if is_usable else MapStatus.FAILED)
+        self._running_build = None
 
     def _save_status(self, map_project_id: int, status: MapStatus) -> None:
         with database.open_database(self._directories.database_file) as connection:

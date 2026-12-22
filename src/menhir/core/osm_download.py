@@ -46,16 +46,30 @@ def download_extract(
     extract: OsmExtract,
     cache_directory: Path,
     report_progress: ProgressCallback,
+    *,
+    check_for_newer: bool = False,
 ) -> Path:
-    """Return the local extract file, downloading it only when it is not cached yet."""
+    """Return the local extract file, downloading it only when it is not cached yet.
+
+    With check_for_newer, a cached file is replaced when Geofabrik has a newer one.
+    """
     extract_file = cache_directory / f"{extract.region_id.replace('/', '-')}.osm.pbf"
-    if extract_file.exists():
+    if extract_file.exists() and not check_for_newer:
         return extract_file
     dated_url, expected_checksum = _resolve_dated_file(http_client, extract.url)
+    source_file = extract_file.with_name(f"{extract_file.name}.source")
+    # Geofabrik asks to avoid downloading the same file again: it publishes once a day.
+    if extract_file.exists() and _read_text(source_file) == dated_url:
+        return extract_file
     download_verified_file(
         http_client, dated_url, extract_file, "md5", expected_checksum, report_progress
     )
+    source_file.write_text(dated_url, encoding="utf-8")
     return extract_file
+
+
+def _read_text(file: Path) -> str | None:
+    return file.read_text(encoding="utf-8") if file.exists() else None
 
 
 def _fetch_regions(http_client: httpx2.Client) -> list[dict[str, Any]]:

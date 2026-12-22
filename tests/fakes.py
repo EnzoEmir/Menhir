@@ -46,6 +46,8 @@ class FakeMapBuild:
     def __init__(self) -> None:
         self._may_finish = threading.Event()
         self._error: Exception | None = None
+        # One value per build: whether it asked for newer data, as an update does.
+        self.refreshed_data: list[bool] = []
 
     def finish(self) -> None:
         self._may_finish.set()
@@ -68,12 +70,16 @@ class FakeMapBuild:
         map_project: MapProject,
         report_progress: Callable[[BuildProgress], None],
         stop_if_cancelled: Callable[[], None],
+        *,
+        refresh_data: bool = False,
     ) -> None:
+        self.refreshed_data.append(refresh_data)
         report_progress(BuildProgress(BuildStage.DOWNLOADING_REGION, 50_000_000, 200_000_000))
         while not self._may_finish.wait(SECONDS_BETWEEN_CANCEL_CHECKS):
             stop_if_cancelled()
         if self._error:
             raise self._error
         tiles_file = directories.tiles_file(map_project.id)
-        tiles_file.parent.mkdir(parents=True)
+        # An update finds the folder of the map already there.
+        tiles_file.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(TILES_FILE, tiles_file)
