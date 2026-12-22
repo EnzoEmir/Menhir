@@ -60,14 +60,19 @@ export function acceptPlaces(mapId, places) {
   return send("POST", `/api/maps/${mapId}/accepted-places`, places);
 }
 
-export const previewAtlas = (mapId) => send("GET", `/api/maps/${mapId}/atlas`);
+const withFormat = (format) => `print_format=${encodeURIComponent(format)}`;
+export const previewAtlas = (mapId, format) =>
+  send("GET", `/api/maps/${mapId}/atlas?${withFormat(format)}`);
 export const createPrintArea = (mapId, area) => send("POST", `/api/maps/${mapId}/print-areas`, area);
 export const updatePrintArea = (areaId, area) => send("PUT", `/api/print-areas/${areaId}`, area);
 export const deletePrintArea = (areaId) => send("DELETE", `/api/print-areas/${areaId}`);
-export const makeAtlasPdf = (mapId) => send("POST", `/api/maps/${mapId}/atlas/pdf`);
-export const readAtlasPdf = (mapId) => send("GET", `/api/maps/${mapId}/atlas/pdf/progress`);
+export const makeAtlasPdf = (mapId, format) =>
+  send("POST", `/api/maps/${mapId}/atlas/pdf?${withFormat(format)}`);
+export const readAtlasPdf = (mapId, format) =>
+  send("GET", `/api/maps/${mapId}/atlas/pdf/progress?${withFormat(format)}`);
 export const cancelAtlasPdf = (mapId) => send("DELETE", `/api/maps/${mapId}/atlas/pdf/progress`);
-export const openAtlasPdf = (mapId) => send("POST", `/api/maps/${mapId}/atlas/pdf/open`);
+export const openAtlasPdf = (mapId, format) =>
+  send("POST", `/api/maps/${mapId}/atlas/pdf/open?${withFormat(format)}`);
 export const readSettings = () => send("GET", "/api/settings");
 export const saveSettings = (settings) => send("PUT", "/api/settings", settings);
 

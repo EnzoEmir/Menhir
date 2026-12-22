@@ -11,35 +11,43 @@ const openButton = document.getElementById("open-pdf");
 
 // The map whose atlas is shown, or null when the print panel is closed.
 let shownMapId = null;
+// An atlas or a wall map: each has its own PDF.
+let shownFormat = "wall_map";
 
 export function connectAtlasPdf(showErrors) {
   makeButton.addEventListener("click", () => {
     showErrors(async () => {
-      await makeAtlasPdf(shownMapId);
-      followProgress(shownMapId);
+      await makeAtlasPdf(shownMapId, shownFormat);
+      followProgress(shownMapId, shownFormat);
     });
   });
   cancelButton.addEventListener("click", () => showErrors(() => cancelAtlasPdf(shownMapId)));
-  openButton.addEventListener("click", () => showErrors(() => openAtlasPdf(shownMapId)));
+  openButton.addEventListener("click", () => {
+    showErrors(() => openAtlasPdf(shownMapId, shownFormat));
+  });
 }
 
-export function showAtlasPdf(mapId) {
+export function showAtlasPdf(mapId, format) {
   shownMapId = mapId;
-  followProgress(mapId);
+  shownFormat = format;
+  followProgress(mapId, format);
 }
 
 export function hideAtlasPdf() {
   shownMapId = null;
 }
 
-async function followProgress(mapId) {
-  while (shownMapId === mapId) {
-    const progress = await readAtlasPdf(mapId);
-    if (shownMapId !== mapId) {
+async function followProgress(mapId, format) {
+  const isStillShown = () => shownMapId === mapId && shownFormat === format;
+  while (isStillShown()) {
+    const progress = await readAtlasPdf(mapId, format);
+    if (!isStillShown()) {
       return;
     }
-    showProgress(progress);
     const isWorking = ["installing_browser", "drawing_sheets"].includes(progress.stage);
+    // A finished PDF of the other format says nothing about this one.
+    const isAboutThisFormat = isWorking || progress.print_format === format;
+    showProgress(isAboutThisFormat ? progress : { ...progress, stage: null });
     if (!isWorking) {
       return;
     }

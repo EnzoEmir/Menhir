@@ -67,6 +67,10 @@ Cada folha tem uma grade de 1 km com letras e números que são os mesmos em tod
 
 <img src="docs/screenshots/pt-BR/atlas.jpg" alt="Uma folha em nível de rua do atlas impresso" width="480">
 
+### Imprimir um mapa de parede
+
+**Imprimir atlas** faz um mapa de parede, a não ser que você mude o **Formato** para **Atlas (livro)**: as áreas saem como folhas que você recorta e cola num mapa grande. O PDF começa com um esquema de onde vai cada folha. Cada folha tem o número dela em destaque, marcas de corte e uma faixa listrada que a próxima folha cobre, para o mapa ficar alinhado nas emendas. A grade de 1 km atravessa o mapa inteiro, e o índice de lugares mostra o quadrado de cada lugar.
+
 ### Levar os lugares para o celular
 
 Abra o menu de mapas e escolha **Para o Organic Maps (KML)** ou **Para o OsmAnd (GPX)**. Mande o arquivo para o celular e abra com o aplicativo.

@@ -67,6 +67,10 @@ Each sheet has a 1 km grid with letters and numbers that are the same on every s
 
 <img src="docs/screenshots/en/atlas.jpg" alt="A street-level sheet of the printed atlas" width="480">
 
+### Print a wall map
+
+**Print atlas** makes a wall map unless you change **Format** to **Atlas (booklet)**: the areas are printed as sheets that you cut and glue into one large map. The PDF starts with a plan of where each sheet goes. Each sheet has a large sheet number, cut marks and a striped strip that the next sheet covers, so the map lines up across the joins. The 1 km grid runs across the whole map, and the index of places gives the square of each place.
+
 ### Take your places to your phone
 
 Open the maps menu and choose **For Organic Maps (KML)** or **For OsmAnd (GPX)**. Send the file to your phone and open it with the app.

@@ -60,6 +60,15 @@ export function currentPrintStyle() {
   return currentSettings.print_style;
 }
 
+export function currentPrintFormat() {
+  return currentSettings.print_format;
+}
+
+export async function rememberPrintFormat(printFormat) {
+  currentSettings = { ...currentSettings, print_format: printFormat };
+  await saveSettings(currentSettings);
+}
+
 export async function rememberPrintStyle(printStyle) {
   currentSettings = { ...currentSettings, print_style: printStyle };
   await saveSettings(currentSettings);

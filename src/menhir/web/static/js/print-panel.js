@@ -5,7 +5,12 @@ import { sheetFrameFeatures } from "./atlas-frames.js";
 import { connectAtlasPdf, hideAtlasPdf, showAtlasPdf } from "./atlas-pdf.js";
 import { useTheme } from "./map-view.js";
 import { countMessage, formatNumber, message } from "./messages.js";
-import { currentPrintStyle, rememberPrintStyle } from "./settings-dialog.js";
+import {
+  currentPrintFormat,
+  currentPrintStyle,
+  rememberPrintFormat,
+  rememberPrintStyle,
+} from "./settings-dialog.js";
 
 const panel = document.getElementById("print-panel");
 const overviewFields = document.getElementById("overview-fields");
@@ -16,8 +21,17 @@ const notice = document.getElementById("print-notice");
 let printing = null;
 
 const styleSelect = document.getElementById("print-style");
+const formatSelect = document.getElementById("print-format");
 
 export function connectPrintPanel() {
+  formatSelect.addEventListener("change", () => {
+    showFormatHint();
+    showAtlasPdf(printing.mapId, formatSelect.value);
+    showErrors(async () => {
+      await rememberPrintFormat(formatSelect.value);
+      await refreshPreview();
+    });
+  });
   styleSelect.addEventListener("change", () => {
     useTheme(printing.map, styleSelect.value);
     showErrors(() => rememberPrintStyle(styleSelect.value));
@@ -36,8 +50,10 @@ export async function openPrintPanel({ map, mapId, mapArea, onClosed }) {
   panel.hidden = false;
   // The map shows how the paper will look while the panel is open.
   styleSelect.value = currentPrintStyle();
+  formatSelect.value = currentPrintFormat();
+  showFormatHint();
   useTheme(map, styleSelect.value);
-  showAtlasPdf(mapId);
+  showAtlasPdf(mapId, formatSelect.value);
   // Shows the whole map beside the panel, where the overview pages are.
   const panelRight = panel.getBoundingClientRect().right;
   const padding = { top: 20, bottom: 20, right: 20, left: panelRight + 20 };
@@ -61,7 +77,7 @@ export function closePrintPanel() {
 
 async function refreshPreview() {
   const currentPrinting = printing;
-  const preview = await previewAtlas(currentPrinting.mapId);
+  const preview = await previewAtlas(currentPrinting.mapId, formatSelect.value);
   if (printing !== currentPrinting) {
     return;
   }
@@ -149,6 +165,11 @@ function createSelect(labelKey, options, selectedValue) {
   field.className = "print-field";
   field.append(label, select);
   return { field, select };
+}
+
+function showFormatHint() {
+  const hint = document.getElementById("print-format-hint");
+  hint.textContent = message(`print.format.${formatSelect.value}.hint`);
 }
 
 // The part of the map that is not under the panel.
