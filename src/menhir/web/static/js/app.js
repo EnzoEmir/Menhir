@@ -1,11 +1,19 @@
-import { deleteMap, listMaps, readSettings, retryBuild } from "./api.js";
-import { followBuild } from "./build-view.js";
+import {
+  cancelUpdate,
+  deleteMap,
+  listMaps,
+  readMapData,
+  readSettings,
+  retryBuild,
+  updateMap,
+} from "./api.js";
+import { followBuild, isFollowingUpdate } from "./build-view.js";
 import { confirmAction } from "./confirm-dialog.js";
 import { connectLayerPanel, readVisibleGroups } from "./layer-panel.js";
 import { setVisibleGroups, showMap } from "./map-view.js";
 import { showMapsMenu } from "./maps-menu.js";
 import { exportPlaces } from "./places-export.js";
-import { loadMessages, message } from "./messages.js";
+import { formatDate, loadMessages, message } from "./messages.js";
 import { connectNewMapDialog, openNewMapDialog } from "./new-map-dialog.js";
 import {
   connectSettingsDialog,
@@ -50,7 +58,15 @@ async function start() {
   for (const button of document.querySelectorAll("[data-closes]")) {
     button.addEventListener("click", () => document.getElementById(button.dataset.closes).click());
   }
-  onClick("cancel-build", () => removeAfterConfirmation(currentProject, "cancel_build"));
+  onClick("cancel-build", () =>
+    isFollowingUpdate()
+      ? cancelUpdate(currentProject.id)
+      : removeAfterConfirmation(currentProject, "cancel_build"),
+  );
+  document.getElementById("update-map").addEventListener("click", () => {
+    document.getElementById("maps-menu").hidePopover();
+    reportErrors(() => updateAfterConfirmation(currentProject));
+  });
   onClick("delete-failed-map", () => removeAfterConfirmation(currentProject, "delete_map"));
   onClick("retry-build", async () => {
     await retryBuild(currentProject.id);
@@ -83,7 +99,9 @@ async function openProject(mapProject) {
     return;
   }
   document.getElementById("export-places").hidden = status !== "ready";
+  document.getElementById("map-data").hidden = status !== "ready";
   if (status === "ready") {
+    await showDataDate(mapProject);
     showView("map");
     const container = document.getElementById("map");
     currentMap = showMap(container, mapProject, readVisibleGroups(layerPanel));
@@ -98,6 +116,11 @@ async function showBuild(mapProject) {
   const build = await followBuild(mapProject.id, () => currentProject === mapProject);
   if (build?.status === "ready") {
     await openProject(mapProject);
+    // Cancelled on purpose, or by closing the app: nothing to explain.
+    if (build.update_failure && build.update_failure !== "interrupted") {
+      const reason = message(`build.failure.${build.update_failure}`);
+      showNotice(message("update.failed", { reason }));
+    }
   } else if (build?.status === "failed") {
     const reason = message(`build.failure.${build.failure}`);
     document.getElementById("build-failure-reason").textContent = reason;
@@ -112,6 +135,7 @@ function closeCurrentProject() {
   currentMap = null;
   currentProject = null;
   document.getElementById("export-places").hidden = true;
+  document.getElementById("map-data").hidden = true;
   document.title = "Menhir";
 }
 
@@ -124,6 +148,27 @@ async function refreshMapsMenu() {
     },
   });
   return mapProjects;
+}
+
+async function showDataDate(mapProject) {
+  const { data_date: dataDate } = await readMapData(mapProject.id);
+  const dateText = document.getElementById("map-data-date");
+  // Maps made by older versions of Menhir did not keep the date.
+  dateText.hidden = !dataDate;
+  dateText.textContent = dataDate ? message("map_data.date", { date: formatDate(dataDate) }) : "";
+}
+
+async function updateAfterConfirmation(mapProject) {
+  const isConfirmed = await confirmAction({
+    title: message("update.question", { name: mapProject.name }),
+    text: message("update.text"),
+    confirmLabel: message("update.confirm"),
+  });
+  if (!isConfirmed) {
+    return;
+  }
+  await updateMap(mapProject.id);
+  await openProject(mapProject);
 }
 
 async function removeAfterConfirmation(mapProject, messageGroup) {
@@ -155,15 +200,19 @@ function onClick(id, action) {
 }
 
 async function reportErrors(action) {
-  const notice = document.getElementById("notice");
-  notice.hidden = true;
+  document.getElementById("notice").hidden = true;
   try {
     await action();
   } catch (error) {
     console.error(error);
-    notice.textContent = message(error.messageKey ?? "error.unexpected");
-    notice.hidden = false;
+    showNotice(message(error.messageKey ?? "error.unexpected"));
   }
+}
+
+function showNotice(text) {
+  const notice = document.getElementById("notice");
+  notice.textContent = text;
+  notice.hidden = false;
 }
 
 // Lets the app know that this page is open. See open_pages.py.

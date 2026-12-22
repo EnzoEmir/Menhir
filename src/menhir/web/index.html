@@ -17,7 +17,12 @@
     </h1>
     <div id="maps-menu" class="maps-menu" popover>
       <ul id="maps-list"></ul>
-      <section id="export-places" class="export-places" aria-labelledby="export-title" hidden>
+      <section id="map-data" class="menu-section" aria-labelledby="map-data-title" hidden>
+        <h2 id="map-data-title" data-message="map_data.title"></h2>
+        <p id="map-data-date" hidden></p>
+        <button type="button" id="update-map" data-message="map_data.update"></button>
+      </section>
+      <section id="export-places" class="menu-section" aria-labelledby="export-title" hidden>
         <h2 id="export-title" data-message="export.title"></h2>
         <div class="buttons">
           <button type="button" data-export-format="kml" data-message="export.kml"></button>
@@ -40,7 +45,7 @@
       </section>
 
       <section id="build" class="message-card" hidden>
-        <h2 data-message="build.title"></h2>
+        <h2 id="build-title" data-message="build.title"></h2>
         <ol class="stages">
           <li data-stage="installing_tools" data-message="build.stage.installing_tools"></li>
           <li data-stage="downloading_region" data-message="build.stage.downloading_region"></li>
@@ -49,7 +54,7 @@
         </ol>
         <progress id="build-progress"></progress>
         <p id="build-progress-text" class="progress-text"></p>
-        <p data-message="build.hint"></p>
+        <p id="build-hint" data-message="build.hint"></p>
         <button type="button" id="cancel-build" data-message="build.cancel"></button>
       </section>
 

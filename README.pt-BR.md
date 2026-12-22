@@ -71,6 +71,10 @@ Cada folha tem uma grade de 1 km com letras e números que são os mesmos em tod
 
 Abra o menu de mapas e escolha **Para o Organic Maps (KML)** ou **Para o OsmAnd (GPX)**. Mande o arquivo para o celular e abra com o aplicativo.
 
+### Atualizar o mapa
+
+O OpenStreetMap muda todo dia. Para ter as ruas e os lugares mais recentes, abra o menu de mapas e escolha **Atualizar dados do mapa**. O menu mostra a data dos dados que você tem. Seus lugares, áreas de impressão e configurações continuam iguais, e se a atualização falhar, o mapa fica com os dados anteriores.
+
 ## Privacidade
 
 Seus mapas e lugares ficam no seu computador, na pasta `data` do projeto. O Menhir só usa a internet para:

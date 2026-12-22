@@ -5,6 +5,7 @@ const KNOWN_ERRORS = new Set([
   "area_too_large",
   "city_search_unavailable",
   "map_not_found",
+  "map_not_ready",
   "online_search_unavailable",
   "place_not_found",
   "place_outside_map",
@@ -42,6 +43,9 @@ export const createMap = (newMap) => send("POST", "/api/maps", newMap);
 export const deleteMap = (mapId) => send("DELETE", `/api/maps/${mapId}`);
 export const readBuild = (mapId) => send("GET", `/api/maps/${mapId}/build`);
 export const retryBuild = (mapId) => send("POST", `/api/maps/${mapId}/build`);
+export const updateMap = (mapId) => send("POST", `/api/maps/${mapId}/update`);
+export const cancelUpdate = (mapId) => send("DELETE", `/api/maps/${mapId}/build`);
+export const readMapData = (mapId) => send("GET", `/api/maps/${mapId}/data`);
 
 export const listPlaces = (mapId) => send("GET", `/api/maps/${mapId}/points`);
 export const createPlace = (mapId, place) => send("POST", `/api/maps/${mapId}/points`, place);

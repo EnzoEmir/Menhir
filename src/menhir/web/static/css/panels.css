@@ -18,13 +18,23 @@
   list-style: none;
 }
 
-.export-places {
+.menu-section {
   margin: 0 0 0.5rem;
   padding: 0.5rem 0;
   border-block: 1px solid var(--panel-edge);
 }
 
-.export-places h2 {
+.menu-section + .menu-section {
+  margin-top: -0.5rem;
+  border-top: none;
+}
+
+.menu-section p {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.menu-section h2 {
   margin: 0 0 0.4rem;
   font-size: 0.9rem;
 }

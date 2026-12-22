@@ -36,6 +36,13 @@ export function language() {
 }
 
 // Uses the decimal separator of the language, like 1.5 in English and 1,5 in Portuguese.
+// isoDate is a day like "2026-12-18", shown as a date in the language of the interface.
+export function formatDate(isoDate) {
+  // In UTC, so that the day does not move to the day before in time zones behind it.
+  const format = { dateStyle: "long", timeZone: "UTC" };
+  return new Date(isoDate).toLocaleDateString(currentLanguage, format);
+}
+
 export function formatNumber(number, decimals) {
   const format = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
   return number.toLocaleString(currentLanguage, format);

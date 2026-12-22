@@ -71,6 +71,10 @@ Each sheet has a 1 km grid with letters and numbers that are the same on every s
 
 Open the maps menu and choose **For Organic Maps (KML)** or **For OsmAnd (GPX)**. Send the file to your phone and open it with the app.
 
+### Update the map
+
+OpenStreetMap changes every day. To get the latest streets and places, open the maps menu and choose **Update map data**. The menu shows the date of the data you have. Your places, print areas and settings stay as they are, and if the update fails, the map keeps its previous data.
+
 ## Privacy
 
 Your maps and places stay on your computer, in the `data` folder of the project. Menhir only goes online to:

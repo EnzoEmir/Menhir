@@ -4,8 +4,16 @@ import { message } from "./messages.js";
 const MILLISECONDS_BETWEEN_UPDATES = 1000;
 const BYTES_PER_MEGABYTE = 1_000_000;
 
+let isShowingUpdate = false;
+
+// An update keeps the previous map, so cancelling it must not delete the map.
+export function isFollowingUpdate() {
+  return isShowingUpdate;
+}
+
 // Shows the progress until the build ends. Returns null if isStillOnScreen says to stop earlier.
 export async function followBuild(mapId, isStillOnScreen) {
+  showKind(false);
   showProgress({ stage: "installing_tools" });
   while (isStillOnScreen()) {
     const build = await readBuild(mapId);
@@ -15,12 +23,21 @@ export async function followBuild(mapId, isStillOnScreen) {
     if (build.status !== "processing") {
       return build;
     }
+    showKind(build.is_update);
     if (build.progress) {
       showProgress(build.progress);
     }
     await new Promise((resolve) => setTimeout(resolve, MILLISECONDS_BETWEEN_UPDATES));
   }
   return null;
+}
+
+function showKind(isUpdate) {
+  isShowingUpdate = isUpdate;
+  const prefix = isUpdate ? "update" : "build";
+  document.getElementById("build-title").textContent = message(`${prefix}.title`);
+  document.getElementById("build-hint").textContent = message(`${prefix}.hint`);
+  document.getElementById("cancel-build").textContent = message(`${prefix}.cancel`);
 }
 
 function showProgress({ stage, downloaded_bytes: downloadedBytes, total_bytes: totalBytes }) {
