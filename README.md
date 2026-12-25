@@ -2,7 +2,7 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-Menhir builds your own offline map of a city, to use on screen and on paper. Download the city once, mark the places that matter to you, and print a street atlas that works without internet, power or a phone.
+Menhir builds your own offline map of a city, to use on screen and on paper. Download the city once, mark the places that matter to you, and print it as a wall map or a street atlas that works without internet, power or a phone.
 
 ![The map of a city with places marked on it](docs/screenshots/en/map.jpg)
 
@@ -11,9 +11,11 @@ Menhir builds your own offline map of a city, to use on screen and on paper. Dow
 - **Offline city map.** Pick a city and Menhir downloads its OpenStreetMap data and turns it into a map. This is the only step that needs internet. After that, the map works fully offline.
 - **Your own places.** Mark home, family, meeting points and anything else, with a name, icon, color and notes.
 - **Place search.** Find hospitals, pharmacies, supermarkets, police stations and more around a point, then choose which ones to keep. It searches the downloaded data, or the latest data online if you ask.
-- **Street atlas on A4 paper.** An overview of the whole area and street-level pages of the parts you choose, with a page index, a 1 km grid, arrows to the next pages and an index of your places. In color or black and white.
+- **Wall map on A4 sheets.** Sheets that you cut and glue into one large map, with a plan of where each sheet goes, a 1 km grid across the whole map and an index of your places.
+- **Street atlas on A4 paper.** An overview of the whole area and street-level pages of the parts you choose, with a page index, a 1 km grid, arrows to the next pages and an index of your places. Both print in color or black and white.
+- **Up-to-date data.** Update a map with the latest OpenStreetMap data whenever you want, without losing your places.
 - **Places on your phone.** Export your places for [Organic Maps](https://organicmaps.app/) (KML) or [OsmAnd](https://osmand.net/) (GPX).
-- **English and Portuguese**, on screen and in the printed atlas.
+- **English and Portuguese**, on screen and on paper.
 
 Menhir runs on Windows 11 and on 64-bit Linux.
 

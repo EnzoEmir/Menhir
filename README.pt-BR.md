@@ -2,7 +2,7 @@
 
 [English](README.md) | **Português (Brasil)**
 
-O Menhir cria o seu próprio mapa offline de uma cidade, para usar na tela e no papel. Você baixa a cidade uma vez, marca os lugares que importam para você e imprime um atlas de ruas que funciona sem internet, sem energia e sem celular.
+O Menhir cria o seu próprio mapa offline de uma cidade, para usar na tela e no papel. Você baixa a cidade uma vez, marca os lugares que importam para você e imprime tudo como um mapa de parede ou um atlas de ruas, que funcionam sem internet, sem energia e sem celular.
 
 ![O mapa de uma cidade com lugares marcados](docs/screenshots/pt-BR/map.jpg)
 
@@ -11,9 +11,11 @@ O Menhir cria o seu próprio mapa offline de uma cidade, para usar na tela e no 
 - **Mapa offline da cidade.** Escolha uma cidade e o Menhir baixa os dados do OpenStreetMap e transforma esses dados num mapa. É a única etapa que precisa de internet. Depois disso, o mapa funciona totalmente offline.
 - **Seus próprios lugares.** Marque casa, família, pontos de encontro e o que mais quiser, com nome, ícone, cor e notas.
 - **Busca de lugares.** Encontre hospitais, farmácias, supermercados, delegacias e outros locais em volta de um ponto, e escolha quais manter. A busca usa os dados baixados, ou os dados mais recentes da internet, se você pedir.
-- **Atlas de ruas em folhas A4.** Uma visão geral da área inteira e folhas em nível de rua das partes que você escolher, com índice de folhas, grade de 1 km, setas para as próximas páginas e índice dos seus lugares. Colorido ou em preto e branco.
+- **Mapa de parede em folhas A4.** Folhas que você recorta e cola num mapa grande, com um esquema de onde vai cada folha, grade de 1 km atravessando o mapa inteiro e índice dos seus lugares.
+- **Atlas de ruas em folhas A4.** Uma visão geral da área inteira e folhas em nível de rua das partes que você escolher, com índice de folhas, grade de 1 km, setas para as próximas páginas e índice dos seus lugares. Os dois saem coloridos ou em preto e branco.
+- **Dados atualizados.** Atualize o mapa com os dados mais recentes do OpenStreetMap quando quiser, sem perder os seus lugares.
 - **Lugares no celular.** Exporte seus lugares para o [Organic Maps](https://organicmaps.app/) (KML) ou para o [OsmAnd](https://osmand.net/) (GPX).
-- **Português e inglês**, na tela e no atlas impresso.
+- **Português e inglês**, na tela e no papel.
 
 O Menhir funciona no Windows 11 e no Linux de 64 bits.
 
